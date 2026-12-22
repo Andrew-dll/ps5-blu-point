@@ -28,7 +28,7 @@ from chains.relapse_stages import RelapseStageMixin
 
 from chains.relapse_offsets import RELAPSE_OFFSETS, RELAPSE_TUNE
 
-def _recv_exact(conn, n, timeout=10):
+def _recv_exact(conn, n, timeout=45):  # zh tune: 10s→45s for slow relapse stages on 13.60
     conn.settimeout(timeout)
     buf = b''
     while len(buf) < n:

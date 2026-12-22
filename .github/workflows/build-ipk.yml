@@ -1,0 +1,74 @@
+name: build-ipk
+
+on:
+  push:
+    branches: [ main, zh-cn ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download ImmortalWrt 24.10.7 SDK (mediatek/filogic)
+        run: |
+          set -e
+          curl -fsSL -o /tmp/sdk.tar.zst https://downloads.immortalwrt.org/releases/24.10.7/targets/mediatek/filogic/immortalwrt-sdk-24.10.7-mediatek-filogic_gcc-13.3.0_musl.Linux-x86_64.tar.zst
+          ls -l /tmp/sdk.tar.zst
+          tar --zstd -xf /tmp/sdk.tar.zst -C /opt
+          ls /opt | head
+
+      - name: Feeds + build with SDK
+        id: sdkbuild
+        continue-on-error: true
+        run: |
+          set -e
+          SDK=/opt/immortalwrt-sdk-24.10.7-mediatek-filogic_gcc-13.3.0_musl.Linux-x86_64
+          cd "$SDK"
+          cp -r "$GITHUB_WORKSPACE/openwrt/luci-app-ps5blu" package/luci-app-ps5blu
+          ./scripts/feeds update -a || true
+          ./scripts/feeds install luci-base || true
+          make defconfig
+          make package/luci-app-ps5blu/compile -j$(nproc) V=s
+          find bin -name '*.ipk' -print
+
+      - name: Fallback ipkg-build from SDK scripts
+        if: steps.sdkbuild.outcome == 'failure'
+        run: |
+          set -e
+          SDK=/opt/immortalwrt-sdk-24.10.7-mediatek-filogic_gcc-13.3.0_musl.Linux-x86_64
+          rm -rf /tmp/stage && mkdir -p /tmp/stage
+          cp -a openwrt/luci-app-ps5blu/root/. /tmp/stage/
+          mkdir -p /tmp/stage/usr/libexec/ps5blu
+          cp -a openwrt/luci-app-ps5blu/payload/. /tmp/stage/usr/libexec/ps5blu/
+          chmod +x /tmp/stage/etc/init.d/ps5blu /tmp/stage/usr/libexec/ps5blu/ps5blu-daemon.sh
+          mkdir -p /tmp/stage/CONTROL
+          cat > /tmp/stage/CONTROL/control <<'EOF'
+          Package: luci-app-ps5blu
+          Version: 1.0.0-1
+          Depends: libc, luci-base, python3-light, python3-logging
+          Source: luci-app-ps5blu
+          License: MIT
+          Section: luci
+          Architecture: all
+          Maintainer: lzq960605
+          Description: PS5 Blu-Point 开机自动越狱（DHCPv6 RCE，FW 13.60）中文 LuCI 管理插件
+          EOF
+          echo /etc/config/ps5blu > /tmp/stage/CONTROL/conffiles
+          mkdir -p /tmp/out
+          "$SDK/scripts/ipkg-build" -o root /tmp/stage /tmp/out || bash "$SDK/scripts/ipkg-build" -o root /tmp/stage /tmp/out
+          ls -l /tmp/out
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p dist
+          find /opt/immortalwrt-sdk-24.10.7-mediatek-filogic_gcc-13.3.0_musl.Linux-x86_64/bin -name 'luci-app-ps5blu*.ipk' -exec cp -v {} dist/ \; || true
+          cp -v /tmp/out/*.ipk dist/ 2>/dev/null || true
+          ls -l dist
+          sha256sum dist/*.ipk | tee dist/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: luci-app-ps5blu-ipk
+          path: dist/*

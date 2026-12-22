@@ -1,0 +1,30 @@
+# 更新日志（简体中文分支）
+
+## v1.2.0 — 同步上游 `11927c5`（固件无关 relapse 链）· 迁回上游 fork `zh-cn` 分支
+
+### 上游同步
+- **`11927c5` Remove all hardcoded 13.20 offsets from relapse chain — firmware-agnostic**
+  - BUF/CHAIN_A/CHAIN_B 改由 `rop.N_BUF_RECV` 推导；硬编码 gadget 全部换成动态查找（`LC_LOAD_RDI`、`r.set_r8()`、`clean_syscall`、`kernel_dlsym`、7.xx `LC pop_rbx_r14` 等）；
+  - `post_esc.bin` 运行时按固件 patch `plt_memcpy/session_head`；`proc_aio_info` 按固件（7–9 `0xC38` / 10–11 `0xC40` / 12+ `0xC48`）；NST 栈对齐；失败路径统一 `halt=True`；运行时动态 `rop.N_*`；
+  - 上游注明硬件确认：7.61（GurPeet）、13.20（cml）、**13.60（Dr.YenYen）**；replay_chain 42/42。
+- `da76f3b`：11.40/11.60 relapse OID 偏移 +8 修正；replay_chain 支持 relocate_workarea。
+- `b1366cc` + PR #4：Relapse 工作区 `mmap` 到 libSceNet pool 之外，所有固件启用。
+- 之前已合入：`d0b5b65` Ghidra+NID 全固件函数偏移重校、`3583807` PLT 偏移重校、`d6312e8` socketex R8 修复、`9f23fc6` 11.40 OID、`7df...` 14.00 offsets 等。
+
+### 本分支（lzq960605 fork，`zh-cn` 分支）
+- 仓库改为 **直接 fork 自 Gl0ttis/ps5-blu-point**，在 `zh-cn` 分支上维护中文版；保留上游 `main` 原样便于对比/PR。
+- OpenWrt 插件版本升至 **1.2.0**，GitHub Actions 在 push `main`/`zh-cn` 时自动用 ImmortalWrt 24.10.7 SDK 构建 ipk。
+- 保留既有改动：OpenWrt 中文 LuCI 插件、安全 daemon（单实例锁/冷却 300s/连续 2 次失败熔断/`RELAPSE: DONE` 判定/成功后退出）、自动推送 `pldmgr_v0.6.6.elf`、Windows 一键 GUI/exe、中文文档。
+- 保留对上游的两处小补丁：`poc.py derive_N` 自动 IP 模式 N 向下取整；`chains/relapse.py _recv_exact` 超时 10s→45s。
+- 文档：重写 `README.zh-CN.md`（上游同步说明、我们的改动、13.60 实机记录、安装、autoload 修复、已知限制），新增本 CHANGELOG；上游 `README.md` 顶部加中文入口。
+
+## v1.1.0 — 13.60 实机稳定版（已发布在 lzq960605/ps5-blu-point-zh）
+- 合并上游 `b1366cc`/`da76f3b`：Relapse 工作区迁出 pool、Ghidra/NID 偏移重校、socketex R8 修复。
+- PS5 13.60 实测：16.5 秒 `RELAPSE: DONE`、Echo OK、kexp rv=0、elfldr 9021；主机不再必崩。
+- ipk **内置 pldmgr_v0.6.6.elf**，越狱成功自动推送 9021；修复 `/data/pldmgr/autoload.txt`（kstuff-ng 第一、去掉 nanodns/重复 elfldr）→ pldmgr v0.6.6 自动加载插件成功。
+- 发布 Windows x64 单文件 exe `PS5_BluPoint_v1.1.0_win_x64.exe`（PyInstaller，内置最新 exploit 代码）。
+- ipk sha256 `71df2d01…44558`；exe sha256 `6a907b8f…a35e`。
+
+## v1.0.0 — 初版（lzq960605/ps5-blu-point-zh）
+- 初版汉化 + OpenWrt LuCI 插件（luci-app-ps5blu 1.0.0）+ Windows tkinter 工具；
+- 之后陆续加入：单实例锁/冷却/熔断、`RELAPSE DONE` 判定、自动推 pldmgr v0.5.2→v0.6.6、regenerate ipk Actions。

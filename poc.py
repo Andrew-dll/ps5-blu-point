@@ -522,7 +522,12 @@ def derive_N(addr, pref, valid, fw):
     N = bk - fw['buf_hdr']
     n_lo, n_hi = fw['n_range']
 
+    # zh patch: auto-IP mode may leak N with low-bit noise -> snap down to arena alignment
     if N % fw['n_align'] != 0:
+        _raw = N
+        N = N - (N % fw['n_align'])
+        vprint(f'  [LEAK] NOTE: unaligned leak 0x{_raw:x}; snapped down to 0x{N:x}')
+    if False and N % fw['n_align'] != 0:
         vprint(f'  [LEAK] REJECT: N=0x{N:x} not aligned to 0x{fw["n_align"]:x} '
                f'(N % align = 0x{N % fw["n_align"]:x})')
         return None

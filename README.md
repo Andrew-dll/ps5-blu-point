@@ -1,5 +1,8 @@
 # PS5 Blu-Point (DHCPv6 Pre-Authentication Remote Code Execution)
 
+> **[简体中文说明 / 汉化版、OpenWrt 自动越狱插件、Windows 一键工具与 13.60 实机结果见 README.zh-CN.md](README.zh-CN.md)**
+
+
 Pre-authentication remote code execution chain for the PlayStation 5, exploiting vulnerabilities in the DHCPv6 client within `libSceNet.sprx`. Works from the local network with no user interaction beyond the PS5 initiating a network connection.
 
 https://github.com/user-attachments/assets/3fa6a87e-b61e-4d9c-bab6-b09c4fc2942c

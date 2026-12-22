@@ -1,0 +1,1 @@
+{"admin/services/ps5blu":{"title":"PS5 Blu-Point 越狱","order":60,"action":{"type":"view","path":"ps5blu"},"depends":{"acl":["luci-app-ps5blu"]}}}

@@ -1,0 +1,1 @@
+{"luci-app-ps5blu":{"description":"PS5 Blu-Point 越狱管理","read":{"uci":["ps5blu"],"file":["/tmp/ps5blu.log","/usr/libexec/ps5blu/*"]},"write":{"uci":["ps5blu"],"file":["/tmp/ps5blu.log"],"ubus":["luci"]},"exec":{"/etc/init.d/ps5blu":["*"]}}}
