@@ -1,4 +1,10 @@
-"""ROP chain builder, constants, and utilities for PS5 stage3 payloads."""
+"""ROP chain builder for PS5 DHCPv6 exploit (4.03–13.60).
+
+Firmware-aware gadget selection:
+  set_args()  — reorders RDX/RSI for 4.xx–5.xx (mov_rdx_rsi fallback)
+  set_r8()    — LK call_r14 (8.xx+) or LC call_rax (4.xx–7.xx) JOP
+  pop_rdx()   — native 5a c3 (6.xx+) or mov rdx,rsi;ret (4.xx–5.xx)
+"""
 import struct
 from offsets import LC_GADGETS, LK_WRAPPERS, SCENET, KERNEL, get_fw
 

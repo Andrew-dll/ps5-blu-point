@@ -1,9 +1,18 @@
-"""Firmware-specific offsets for the DHCPv6 exploit chain.
+"""Firmware-specific offsets for the DHCPv6 exploit chain (4.03–13.60).
 
-Covers libSceNet (DHCPv6 parsing/exploit), libSceLibcInternal (ROP gadgets),
-libkernel_sys (syscall wrappers), and kernel (KASLR leak + allproc walk).
+44 firmware versions across 4 offset tables:
+  SCENET     — libSceNet function addresses, PLT stubs, GOT entries, globals
+  LC_GADGETS — libSceLibcInternal ROP gadgets (pop/pivot/store/call)
+  LK_WRAPPERS — libkernel_sys syscall wrappers and JOP gadgets
+  KERNEL     — KASLR leak return address, cpus, ntpadj, allproc
 
-Relapse kernel exploit offsets live in chains/relapse.py.
+Generation quirks handled per-table:
+  4.xx–5.xx: GOT at 0x3C000, no pop_rdx (uses mov_rdx_rsi fallback)
+  6.xx:      GOT at 0x40000, no mov_r8 in LK (uses LC call_rax fallback)
+  7.xx:      GOT at 0x44000, BSS at 0x48000 (all globals shifted +0x4000)
+  8.xx+:     GOT at 0x40000, native pop_rdx + LK mov_r8_rbx_call_r14
+
+Relapse kernel exploit offsets (sysctl OID addresses) in chains/relapse_offsets.py.
 """
 
 # ═══════════════════════════════════════════════════════════════════
