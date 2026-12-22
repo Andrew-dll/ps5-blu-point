@@ -65,19 +65,7 @@ MSG_NAMES = {1: 'Solicit', 2: 'Advertise', 3: 'Request', 5: 'Renew',
 
 # ─── libSceNet Offsets per Firmware ─────────────────────────────────
 
-FIRMWARE_OFFSETS = {
-    '13.20': {
-        'timer_mgr':    0x65228,
-        'buf_recv':     0x49170,
-        'dispatcher':   0x19200,
-        'sendnotif':    0x17140,
-        'pool_start':   0x440A8,
-        'pool_end':     0x640A4,
-        'buf_hdr':      0x49148,
-        'n_align':      0x4000,
-        'n_range':      (0x800000000, 0x840000000),
-    },
-}
+from offsets import SCENET as FIRMWARE_OFFSETS
 
 DEFAULT_FW = '13.20'
 DS_OFF = 0x300

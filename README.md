@@ -18,13 +18,16 @@ Three chained bugs in `libSceNet.sprx`:
 
 | Firmware | OOB Read | DNS Overflow | Full RCE |
 |----------|----------|-------------|----------|
-| 3.00–13.60 | Expected | Expected | Kernel offsets in `rop.py` |
+| 7.00–13.60 | Expected | Expected | Kernel + relapse offsets included |
+| **13.00** | Expected | Expected | **Full chain supported** |
 | **13.20** | Confirmed | Confirmed | **Full chain demonstrated** |
+| **13.40** | Expected | Expected | **Full chain supported** |
+| **13.60** | Expected | Expected | **Full chain supported** |
 | 14.22 | Confirmed | Confirmed | Offsets not derived |
 | 14.23 | Confirmed | Confirmed | Offsets not derived |
 | **14.42+** | **Patched** | **Patched** | — |
 
-Full RCE on firmware other than 13.20 requires deriving `FIRMWARE_OFFSETS` in `poc.py` from that version's `libSceNet.sprx` via Ghidra. The kernel offsets in `rop.py` cover 3.00 through 13.60.
+Full RCE currently supports **13.00, 13.20, 13.40, and 13.60**. Kernel and relapse offsets are included for 7.00–13.60 (33 versions). Adding support for older firmware requires the userland library offsets in `offsets.py`.
 
 ## Network Setup
 
@@ -149,9 +152,10 @@ Use the `InterfaceIndex` value with `--ifindex`.
 
 ## Credits
 
-- Kernel exploit technique (relapse/AIO UAF) based on [wobkot](https://github.com/nicr0me/wobkot) by nicr0me
+- Kernel exploit technique (relapse/AIO UAF) and [wobkot](https://github.com/ufm42/wobkot) by ufm42
 - [kexp](https://github.com/ufm42/kexp) kernel exploit payload by ufm42
 - [elfldr](https://github.com/ps5-payload-dev/elfldr) ELF loader by ps5-payload-dev
+- [Dr.Yenyen](https://github.com/DrYenyen) for domain knowledge and testing
 
 ## License
 
