@@ -22,11 +22,13 @@ def poster():
     d = ImageDraw.Draw(img)
     # ---------- header
     d.rounded_rectangle((60, 46, 68, 174), radius=4, fill=mi.hexrgb(mi.CYAN))
-    mi.T(d, (88, 46), "PS5 Blu-Point 简体中文版 v1.2.0  ·  小白一图看懂", mi.font(25, True), mi.CYAN)
+    mi.T(d, (88, 46), "PS5 Blu-Point 简体中文版 v1.2.1  ·  小白一图看懂", mi.font(25, True), mi.CYAN)
     mi.T(d, (88, 82), "PS5 13.60：开机自动越狱，插件也自动开好", mi.font(60, True), mi.WHITE)
     mi.T(d, (90, 164), "以前开机还要手动点 Y2JB / 小地球越狱；现在装好这套，重启一下就自动完成（PS5 13.60 已实测）", mi.font(26), mi.MUTED)
-    mi.pill(d, (1130, 48), "PS5 13.60 实测通过", mi.font(21, True), mi.GREEN, "#0d2a24", 14, 6, mi.GREEN)
-    mi.pill(d, (1360, 48), "14.42+ 已修补", mi.font(21, True), mi.PINK, "#2b1521", 14, 6, mi.PINK)
+    px = 880
+    for txt, fg, bg, ol in [("支持 PS5 4.03–13.60", mi.CYAN, "#0b2738", mi.CYAN), ("13.60 已实测", mi.GREEN, "#0d2a24", mi.GREEN), ("14.42+ 已修补", mi.PINK, "#2b1521", mi.PINK)]:
+        box = mi.pill(d, (px, 48), txt, mi.font(21, True), fg, bg, 14, 6, ol)
+        px = box[0] + 10
 
     # ---------- before / after
     y = 218
@@ -34,9 +36,9 @@ def poster():
     mi.rr(d, (60, y, 780, y + 396), 22, "#171b2b", "#3b2a3f", 2)
     mi.pill(d, (86, y + 22), "以前", mi.font(24, True), "#ffe4e6", mi.PINK, 20, 6)
     mi.T(d, (176, y + 22), "每次开机，都要手动来一遍", mi.font(31, True), mi.WHITE)
-    before = ["开机后先打开 Y2JB / 小地球 / 网页越狱工具，手动点「越狱」",
-              "等它成功 → 再进插件管理器 → 把插件一个一个手动打开",
-              "重启一次就要重来一次：步骤多、容易忘、还经常失败"]
+    before = ["开机后要自己打开 Y2JB / 小地球 / 网页越狱工具，手动点「越狱」",
+              "等它越狱成功才能继续用插件；每次重启都要重来一遍",
+              "步骤多、容易忘，失败还要重试"]
     yy = y + 92
     for s in before:
         d.ellipse((90, yy + 11, 104, yy + 25), fill=mi.hexrgb(mi.PINK))
@@ -85,7 +87,7 @@ def poster():
     cards = [
         ("中文控制面板（路由器）", mi.CYAN, ["路由器网页点几下开关", "中文界面：版本/IP/开关", "装一次 ipk 就待命", "不用记英文命令"]),
         ("越狱后自动开插件", mi.GREEN, ["内置插件管理器 v0.6.6", "越狱成功自动启动它", "自动读你的加载清单", "修好「自动加载卡住」"]),
-        ("Windows 一键工具", mi.AMBER, ["没路由器也能用：双击 exe", "选网卡→点开始→重启 PS5", "中文进度，不用看英文", "需先装 scapy + Npcap"]),
+        ("Windows 一键工具", mi.AMBER, ["没路由器也能用：双击 exe", "已内置 Python + scapy", "只需再装一次 Npcap 驱动", "中文界面，点开始就行"]),
         ("失败也不折腾主机", mi.PINK, ["只跑一份，不互相打架", "真成功才继续，不乱推", "失败等 5 分钟，2 次就停", "全中文说明 + 同步上游"]),
     ]
     cw, cg = 354, 21
@@ -164,11 +166,11 @@ def poster():
     # ---------- caution + footer
     mi.rr(d, (60, y, 1540, y + 84), 16, "#2b1521", None, 0)
     mi.T(d, (86, y + 12), "注意：", mi.font(25, True), "#fecdd3")
-    mi.T(d, (182, y + 12), "越狱后网络可能不稳 / PSN 异常，重启主机即可恢复；14.42 及以上已修补，不支持；仅用于你自己的主机。", mi.font(23), "#fecdd3")
-    mi.T(d, (182, y + 46), "更详细的文字教程、日志和源码：见仓库 README.zh-CN.md / CHANGELOG.zh-CN.md（全中文）。", mi.font(21), "#fda4af")
+    mi.T(d, (182, y + 10), "支持系统：PS5 4.03–13.60（8.00–13.60 完整越狱；7.00–7.61 待实测；13.60 已实测）；14.42 及以上已修补，不支持。仅用于你自己的主机。", mi.font(21), "#fecdd3")
+    mi.T(d, (182, y + 42), "越狱后网络可能不稳 / PSN 异常，重启主机即可恢复。详细教程、日志和源码见仓库 README.zh-CN.md / CHANGELOG.zh-CN.md。", mi.font(20), "#fda4af")
     y += 84 + 26
     d.line((60, y, W - 60, y), fill=mi.hexrgb(mi.BORDER), width=2)
-    mi.T(d, (60, y + 14), "PS5 Blu-Point 简体中文版 v1.2.0  ·  fork: lzq960605/ps5-blu-point (branch zh-cn)  ·  基于上游 Gl0ttis/ps5-blu-point 11927c5", mi.font(21), mi.DIM)
+    mi.T(d, (60, y + 14), "PS5 Blu-Point 简体中文版 v1.2.1  ·  fork: lzq960605/ps5-blu-point (branch zh-cn)  ·  基于上游 Gl0ttis/ps5-blu-point 11927c5", mi.font(21), mi.DIM)
 
     img.save(os.path.join(OUT, "00_all_in_one.png"))
     print("saved poster", W, H, "content bottom", y + 44)

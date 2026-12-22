@@ -1,2 +1,3 @@
 6a907b8f159155f6f3c9ea6620ebeddc64124e74fddedd5675998df812f8a35e  PS5_BluPoint_v1.1.0_win_x64.exe
 1b92bf4e99e8fd7d649010cba0262b42207b69cb83d0a55ae81bcd1dcfe1f2b5  PS5_BluPoint_v1.2.0_win_x64.exe
+252f8b4ef5e8e315370dfcee91679ec04f77fa64525b32ea698c865342710459  PS5_BluPoint_v1.2.1_win_x64.exe

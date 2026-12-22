@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """
 PS5 Blu-Point · Windows 一键破解工具（简体中文）
 --------------------------------------------------
@@ -10,7 +10,7 @@ PS5 Blu-Point · Windows 一键破解工具（简体中文）
 PS5 端：设置 → 网络 → 手动 IP 10.77.0.2 / 网关 10.77.0.1 / DNS 10.77.0.1，然后
          “测试互联网连接”或重启主机即可触发。
 """
-import ctypes, json, os, queue, re, subprocess, sys, threading, time
+import ctypes, json, os, queue, re, subprocess, sys, threading, time, webbrowser
 import tkinter as tk
 from tkinter import ttk, messagebox, scrolledtext
 
@@ -57,6 +57,16 @@ def run_ps(cmd, timeout=20):
     r = subprocess.run(["powershell", "-NoProfile", "-Command", cmd],
                        capture_output=True, text=True, timeout=timeout, encoding="utf-8", errors="ignore")
     return r.stdout.strip()
+
+def has_npcap():
+    """检查 Npcap 驱动是否已安装（Windows 发包需要；Python/scapy 已内置到 exe）"""
+    for p in (r"C:\Windows\System32\Npcap\wpcap.dll", r"C:\Windows\SysWOW64\Npcap\wpcap.dll", r"C:\Windows\System32\wpcap.dll", r"C:\Windows\SysWOW64\wpcap.dll"):
+        if os.path.exists(p):
+            return True
+    try:
+        import ctypes.util; return bool(ctypes.util.find_library("wpcap"))
+    except Exception:
+        return False
 
 def list_adapters():
     ps = ("Get-NetAdapter | Where-Object {$_.Status -eq 'Up'} | "
@@ -119,6 +129,10 @@ class App:
         self.txt.tag_config("warn", foreground="#fbbf24")
         self.log("欢迎使用 PS5 Blu-Point 汉化一键工具。", "ok")
         self.log("步骤：① 选有线网卡 → ② PS5 网络改手动（10.77.0.2）→ ③ 点开始 → ④ 在 PS5 上「测试互联网连接」或重启 PS5。")
+        if getattr(sys, "frozen", False):
+            self.log("已内置 Python + scapy 运行环境：无需安装 Python、pip 或 scapy；只需系统装一次 Npcap 驱动。")
+        if not has_npcap():
+            self.log("[提示] 未检测到 Npcap 驱动：Windows 发 RA 需要它（只需装一次，装时勾选 WinPcap API 兼容）。", "warn")
         self.refresh_nics()
         self.root.after(200, self.pump)
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
@@ -184,6 +198,11 @@ class App:
             messagebox.showerror("缺少文件", f"找不到上游脚本：{EXPLOIT}"); return
         if not is_admin():
             messagebox.showerror("需要管理员权限", "请右键「以管理员身份运行」。"); return
+        if not has_npcap():
+            if messagebox.askyesno("还需要一个系统驱动：Npcap", "程序已内置 Python 和 scapy，只差 Windows 发包驱动 Npcap（只需安装一次）。\n\n点「是」打开 Npcap 官网下载安装（安装时勾选 WinPcap API 兼容模式），装完再点开始。"):
+                try: webbrowser.open("https://npcap.com/#download")
+                except Exception: pass
+            return
         fw = self.cb_fw.get()
         self.add_ip()
         self.btn_go.config(state="disabled"); self.btn_stop.config(state="normal")
@@ -193,27 +212,69 @@ class App:
         self.status.config(text=f"运行中… 设备网卡 index={idx}，固件尝试顺序：{', '.join(order[:4])}{' …' if len(order) > 4 else ''}", fg="#4ade80")
         threading.Thread(target=self.worker, args=(idx, order), daemon=True).start()
 
+    def _run_embedded(self, idx, fw):
+        """在 exe 内部运行打包好的 exploit.py（内置 Python/scapy），日志用自定义 Writer 送回队列。"""
+        import runpy, io, contextlib
+        q = self.q
+        class _W(io.TextIOBase):
+            def __init__(self): self.buf = ""
+            def write(self, s):
+                if s is None: return 0
+                self.buf += str(s)
+                while "\n" in self.buf:
+                    line, self.buf = self.buf.split("\n", 1)
+                    q.put(("__line__", line.rstrip("\r")))
+                return len(s)
+            def flush(self):
+                if self.buf:
+                    q.put(("__line__", self.buf.rstrip("\r"))); self.buf = ""
+            def isatty(self): return False
+        q.put(("__line__", "  内置模式：在当前 exe 中直接运行 exploit（不用安装 Python / scapy）"))
+        old_argv = sys.argv[:]; old_cwd = os.getcwd(); w = _W(); rc = -1
+        sys.argv = ["exploit.py", "--ifindex", str(idx), "--target-ip", TARGET_IP, "--firmware", fw, "--payload", "relapse"]
+        try:
+            os.chdir(ROOT)
+            with contextlib.redirect_stdout(w), contextlib.redirect_stderr(w):
+                try:
+                    runpy.run_path(EXPLOIT, run_name="__main__")
+                    rc = 0
+                except SystemExit as e:
+                    rc = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
+        except BaseException as e:
+            q.put(("__line__", "内置运行异常: %r" % (e,))); rc = -1
+        finally:
+            try: w.flush()
+            except Exception: pass
+            sys.argv = old_argv
+            try: os.chdir(old_cwd)
+            except Exception: pass
+        return rc
+
     def worker(self, idx, order):
+        frozen = bool(getattr(sys, "frozen", False))
         for i, fw in enumerate(order):
             self.q.put(("__line__", f"──── 尝试固件 {fw}（第 {i+1}/{len(order)} 个）────"))
-            cmd = [sys.executable, "-u", EXPLOIT, "--ifindex", str(idx), "--target-ip", TARGET_IP,
-                   "--firmware", fw, "--payload", "relapse"]
-            self.q.put(("__line__", "  执行: " + " ".join(cmd)))
-            try:
-                p = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                     encoding="utf-8", errors="replace", bufsize=1,
-                                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-                self.proc = p
-                for line in p.stdout:
-                    self.q.put(("__line__", line.rstrip()))
-                rc = p.wait()
-            except Exception as e:
-                self.q.put(("__line__", "启动失败: %r" % (e,))); rc = -1
-            self.q.put(("__line__", f"  进程退出码: {rc}"))
+            if frozen:
+                rc = self._run_embedded(idx, fw)
+            else:
+                cmd = [sys.executable, "-u", EXPLOIT, "--ifindex", str(idx), "--target-ip", TARGET_IP,
+                       "--firmware", fw, "--payload", "relapse"]
+                self.q.put(("__line__", "  执行: " + " ".join(cmd)))
+                try:
+                    p = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                         encoding="utf-8", errors="replace", bufsize=1,
+                                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                    self.proc = p
+                    for line in p.stdout:
+                        self.q.put(("__line__", line.rstrip()))
+                    rc = p.wait()
+                except Exception as e:
+                    self.q.put(("__line__", "启动失败: %r" % (e,))); rc = -1
+            self.q.put(("__line__", f"  退出码: {rc}"))
             if rc == 0:
                 self.q.put(("__done__", f"固件 {fw} 流程结束（返回 0）。"))
                 return
-            if not getattr(self, "_auto", True):
+            if not self._auto:
                 break
         self.q.put(("__done__", "所有尝试结束。若未成功：确认 PS5 已改手动 IP 并在点开始后触发了「测试互联网连接」，或改用指定固件版本。"))
 

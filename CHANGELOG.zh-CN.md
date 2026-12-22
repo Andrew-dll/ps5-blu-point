@@ -1,5 +1,12 @@
 # 更新日志（简体中文分支）
 
+## v1.2.1 — Windows 工具依赖集成 + 小白海报修订
+
+- **Windows exe 依赖集成**：用 PyInstaller `--collect-all scapy` 把 **Python 运行时 + scapy** 全部打进单文件 `PS5_BluPoint_v1.2.1_win_x64.exe`（25,150,537 B）；不再需要安装 Python / pip / scapy，只剩系统驱动 **Npcap** 需要装一次（exe 启动时自动检测，缺失会弹窗引导去 npcap.com 下载，安装时勾选 WinPcap API 兼容）。
+- **修复 exe 不能真正运行的问题**：旧 exe 在冻结后仍用 `sys.executable` 启动 `exploit.py`，会重新启动 GUI 而不是跑漏洞脚本；v1.2.1 改为在 exe 进程内用 `runpy` 直接运行打包好的 exploit（日志重定向回中文界面）。
+- 海报重做（小白版）：开头用「以前要手动点 Y2JB / 小地球」对比「现在开机自动越狱 + 自动开插件」；去掉十六进制日志堆砌与术语；**标注支持的系统版本**（PS5 4.03–13.60，8.00–13.60 完整越狱，13.60 已实测，14.42+ 已修补不支持）；Windows 卡片改为「已内置 Python + scapy，只需再装一次 Npcap 驱动」。
+- README 更新为 v1.2.1，加入「一句话（小白版）」。
+
 ## v1.2.0 — 同步上游 `11927c5`（固件无关 relapse 链）· 迁回上游 fork `zh-cn` 分支
 
 ### 上游同步
