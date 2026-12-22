@@ -48,6 +48,42 @@ _SCENET_13_20 = {
     'get_sysctl':     0x2D430,
 }
 
+_SCENET_9_00 = {
+    'buf_recv':       0x49170,
+    'buf_hdr':        0x49148,
+    'data_start':     0x49160,
+    'timer_mgr':      0x65228,
+    'session_head':   0x65218,
+    'dispatcher':     0x19230,
+    'sendnotif':      0x17110,
+    'build_request':  0x20D30,
+    'pool_start':     0x440A8,
+    'pool_end':       0x640A4,
+    'n_align':        0x4000,
+    'n_range':        (0x800000000, 0x840000000),
+
+    'got_memset':     0x406E0,
+    'got_close':      0x406E8,
+
+    'plt_memcpy':     0x31440,
+    'plt_socketex':   0x314A0,
+    'plt_bind':       0x314B0,
+    'plt_listen':     0x314C0,
+    'plt_accept':     0x314D0,
+    'plt_ioctl':      0x31580,
+    'plt_read':       0x31600,
+    'plt_usleep':     0x316C0,
+    'plt_pthread_create': 0x31670,
+    'plt_pthread_join':   0x316B0,
+    'plt_pthread_mutex_unlock': 0x31740,
+
+    'signal_eventloop': 0x20440,
+    'sync_obj_ptr':   0x40018,
+
+    'set_sysctl':     0x2CEE0,
+    'get_sysctl':     0x2D2B0,
+}
+
 _SCENET_10_00 = {
     'buf_recv':       0x49170,
     'buf_hdr':        0x49148,
@@ -163,6 +199,10 @@ _SCENET_12_70 = {
 }
 
 SCENET = {
+    '9.00':  _SCENET_9_00,
+    '9.20':  _SCENET_9_00,
+    '9.40':  _SCENET_9_00,
+    '9.60':  _SCENET_9_00,
     '10.00': _SCENET_10_00,
     '10.01': _SCENET_10_00,
     '10.20': _SCENET_10_00,
@@ -223,6 +263,22 @@ _LC_12_70 = {
     'memset_entry':  0x15BF0,
 }
 
+_LC_9_00 = {
+    'pop_rdi':       0x39A22,
+    'pop_rsi':       0x42E0D,
+    'pop_rdx':       0x5719D,
+    'pop_rax':       0x43339,
+    'pop_rcx':       0x439A7,
+    'pivot':         0x3F7D2,
+    'store':         0x18CB7,
+    'load_rdi':      0x3BED6,
+    'ret':           0x39A23,
+    'pop_rbx_r14':   0xCCEAB,
+    'call_rax':      0x00051,
+    'jmp_rax':       0x00092,
+    'memset_entry':  0x15D60,
+}
+
 _LC_10_00 = {
     'pop_rdi':       0x39CA2,
     'pop_rsi':       0x431ED,
@@ -259,6 +315,10 @@ _LC_12_60 = dict(_LC_12_70)
 _LC_12_60['pop_rdx'] = 0x58683
 
 LC_GADGETS = {
+    '9.00':  _LC_9_00,
+    '9.20':  _LC_9_00,
+    '9.40':  _LC_9_00,
+    '9.60':  _LC_9_00,
     '10.00': _LC_10_00,
     '10.01': _LC_10_00,
     '10.20': _LC_10_00,
@@ -358,6 +418,18 @@ _LK_11_00.update({
     'clean_syscall':     0x003D7,
 })
 
+_LK_9_00 = dict(_LK_13_20)
+_LK_9_00.update({
+    'aio_submit_read':   0x175E0,
+    'aio_wait_single':   0x17420,
+    'aio_submit_rm':     0x17610,
+    'kernel_dlsym':      0x364F0,
+    'sysctlbyname':      0x122B0,
+    'pop_rbx_r14':       0x2E918,
+    'mov_r8_rbx_call_r14': 0x2B4AE,
+    'clean_syscall':     0x003D7,
+})
+
 _LK_10_00 = dict(_LK_13_20)
 _LK_10_00.update({
     'aio_submit_read':   0x175D0,
@@ -371,6 +443,10 @@ _LK_10_00.update({
 })
 
 LK_WRAPPERS = {
+    '9.00':  _LK_9_00,
+    '9.20':  _LK_9_00,
+    '9.40':  _LK_9_00,
+    '9.60':  _LK_9_00,
     '10.00': _LK_10_00,
     '10.01': _LK_10_00,
     '10.20': _LK_10_00,
