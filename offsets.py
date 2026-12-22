@@ -185,8 +185,8 @@ _SCENET_7_00 = {
     'n_align':        0x4000,
     'n_range':        (0x800000000, 0x840000000),
 
-    'got_memset':     0x446E0,
-    'got_close':      0x446E8,
+    'got_memset':     0x44700,
+    'got_close':      0x44708,
 
     'plt_memcpy':     0x309D0,
     'plt_socketex':   0x30A30,
