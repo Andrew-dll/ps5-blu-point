@@ -195,6 +195,14 @@ RELAPSE_OFFSETS = {
         oid_c={'kind': 0x02C4CB2C, 'arg1': 0x02C4CB30, 'arg1Value': 0x03D670BC, 'mib': [9, 8]},
         walk_counter=0x03D670B8, node_mutex=0x01AF9F18, rodata_probe=0x011A7625,
     ),
+    '11.40': _relapse(
+        oid_a={'kind': 0x02929EAC, 'kindByte3': 0x02929EAF, 'arg1': 0x02929EB0,
+               'arg1Byte1': 0x02929EB1, 'arg1Value': 0x02929E88, 'deadSink': 0x02929EB8},
+        oid_b={'kind': 0x02929D84, 'kindByte3': 0x02929D87, 'arg1': 0x02929D88,
+               'arg1Value': 0x02929CA0, 'visible': 0x02929DC0},
+        oid_c={'kind': 0x02C4CB6C, 'arg1': 0x02C4CB70, 'arg1Value': 0x03D670BC, 'mib': [9, 8]},
+        walk_counter=0x03D670B8, node_mutex=0x035686D0, rodata_probe=0x011A7C0E,
+    ),
     '11.60': _relapse(
         oid_a={'kind': 0x02929EEC, 'kindByte3': 0x02929EEF, 'arg1': 0x02929EF0,
                'arg1Byte1': 0x02929EF1, 'arg1Value': 0x02929EC8, 'deadSink': 0x02929EF8},

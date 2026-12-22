@@ -29,7 +29,7 @@ All three vulnerabilities confirmed present via static analysis (MOVBE cluster +
 | 14.22–14.23 | — | Vulns confirmed, offsets not derived | — |
 | **14.42+** | — | **Patched** | OOB read and stack overflow both fixed |
 
-44 firmware versions in `offsets.py`. 42 pass automated ROP chain replay with syscall argument validation (13.40/13.42 lack SPRX dumps). 11.40 has all userland offsets but is missing upstream relapse sysctl OID addresses.
+44 firmware versions in `offsets.py`. 42 pass automated ROP chain replay with syscall argument validation (13.40/13.42 lack SPRX dumps).
 
 No SPRX dumps available for 3.xx, 4.00, or 4.02 — KERNEL entries exist for those versions if the libraries are sourced later.
 
