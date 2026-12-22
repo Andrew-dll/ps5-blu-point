@@ -177,7 +177,7 @@ _SCENET_7_00 = {
     'data_start':     0x4D160,
     'timer_mgr':      0x69228,
     'session_head':   0x69218,
-    'dispatcher':     0x19010,
+    'dispatcher':     0x18F20,
     'sendnotif':      0x16F60,
     'build_request':  0x1E900,
     'pool_start':     0x480A8,
