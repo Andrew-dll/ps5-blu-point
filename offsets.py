@@ -550,7 +550,7 @@ _LC_7_00 = {
     'pop_rbx_r14':   0xCF508,
     'call_rax':      0x00051,
     'jmp_rax':       0x00092,
-    'memset_entry':  0x15D40,
+    'memset_entry':  0x14E70,
     'mov_r8_rbx_call_rax': 0x3C2AB,
 }
 
@@ -701,7 +701,7 @@ _LK_13_20 = {
     'jitshm_alias':      0x2390,
     'aio_wait_jop':      0x17468,
 
-    'close_entry':       0x0440,
+    'close_entry':       0x0490,
 
     'pop_rbx_r14':       0x2F3DF,
     'mov_r8_rbx_call_r14': 0x2BEBE,
