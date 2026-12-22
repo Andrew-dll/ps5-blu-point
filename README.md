@@ -133,24 +133,31 @@ After that, elfldr on the console accepts a payload ELF on TCP port 9021. For ex
 
 ```
 git clone https://github.com/Andrew-dll/ps5-blu-point ~/ps5-blu-point
-(crontab -l 2>/dev/null; echo "@reboot $HOME/ps5-blu-point/linux/ps5blu-daemon.sh") | crontab -
+(crontab -l 2>/dev/null; echo "@reboot $HOME/ps5-blu-point/linux/ps5blu-daemon.sh --always-on --hen") | crontab -
 ```
 
 Start it right away without rebooting:
 
 ```
-nohup ~/ps5-blu-point/linux/ps5blu-daemon.sh >/dev/null 2>&1 &
+nohup ~/ps5-blu-point/linux/ps5blu-daemon.sh --always-on --hen >/dev/null 2>&1 &
 ```
+
+| Flag | Effect |
+| --- | --- |
+| `--always-on` | Keeps the DHCPv6 Solicit listener permanently active (`exploit.py --forever`), so every console boot is picked up at once. Without it, each run is the normal 15-attempt cycle before the listener restarts |
+| `--hen` | After the jailbreak, pushes the latest release ELF of [Andrew-dll/AniketosHEN_2.0](https://github.com/Andrew-dll/AniketosHEN_2.0) to port 9021. `linux/ps5blu-update.py` fetches the latest release in the background on start and every 30 minutes, caches it in `~/ps5blu/payloads` and verifies its sha256. Without `--hen`, `pldmgr_v0.6.6.elf` from the repository is pushed instead |
+| `--hen-repo OWNER/REPO` | Use another release repository together with `--hen` |
+| `--iface`, `--firmware`, `--target`, `--ra` | Override interface, console firmware, console IP and Router Advertisement interval |
 
 What it does:
 
 - Enables IPv6 on the interface and adds the 10.77.0.1/24 address.
-- Runs the exploit with `--forever` in a `python:3.13-slim` container with host networking and raw socket capabilities: the DHCPv6 Solicit listener stays active with no cooldown between attempts, so every console boot is picked up at once.
-- Watches the log and pushes `pldmgr_v0.6.6.elf` to port 9021 the moment `RELAPSE: DONE` appears, retrying every 0.1 seconds while elfldr comes up.
+- Runs the exploit in a `python:3.13-slim` container with host networking and raw socket capabilities.
+- Watches the log and pushes the payload ELF to port 9021 the moment `RELAPSE: DONE` appears, retrying every 0.1 seconds while elfldr comes up.
 - Restarts the listener right after a successful jailbreak, ready for the next console boot.
 - Log: `~/ps5blu/ps5blu.log`, single instance via flock.
 
-Settings can be overridden with environment variables: `PS5BLU_IFACE`, `PS5BLU_FW`, `PS5BLU_TARGET`, `PS5BLU_IP`, `PS5BLU_PAYLOAD`, `PS5BLU_RA`, `PS5BLU_STATE`.
+Settings can be overridden with environment variables: `PS5BLU_IFACE`, `PS5BLU_FW`, `PS5BLU_TARGET`, `PS5BLU_IP`, `PS5BLU_PAYLOAD`, `PS5BLU_RA`, `PS5BLU_UPD_INTERVAL`, `PS5BLU_HEN_REPO`, `PS5BLU_STATE`.
 
 Stop it with `pkill -f ps5blu-daemon.sh` and remove the `@reboot` line with `crontab -e`.
 
