@@ -8,6 +8,24 @@
 
 本版 **已在 PS5 13.60 实机跑通**（ImmortalWrt 24.10.7 路由器 Netcore N60 Pro 作为攻击端）：从 DHCPv6 Solicit 到 `RELAPSE: DONE` 约 **16.5 秒**，Echo OK、kexp rv=0、elfldr 9021 起来；越狱成功后路由器自动推送 **pldmgr v0.6.6**，由它按 `autoload.txt` 自动加载插件（kstuff-ng 等）。
 
+## 加速改动 Speed tuning（本 fork，PS5 13.60 实机验证）
+
+Measured from the PS5's first DHCPv6 Solicit (EUI-64 `fe80::`) to `RELAPSE: DONE`, PS5 13.60, attacker = Linux container (`python:3.13-slim`, `--network host --cap-add NET_RAW --cap-add NET_ADMIN`) on Wi-Fi, router IPv6/DHCPv6 disabled:
+
+| what | before | after | change |
+|------|--------|-------|--------|
+| Relapse bootstrap wait | 4.5 s | 0.05 s | `kaslr_leak.py`: `r.sleep(5000000)` → `50000`; route-lookup sleep `100000` → `20000` |
+| wait for 2nd Solicit after exchange 1 | 5.9 s | 2.7 s | exchange-1 Reply now carries Status NoAddrsAvail (2), in IA_NA and top level (`poc.craft_short_reply`), so the PS5 restarts Solicit instead of going through Renew/Rebind |
+| TCP :9020 connect | 0.4–1.0 s | <0.05 s | retry every 20 ms from t=0, break on success (`exploit.py`) |
+| Relapse stage sleeps | 3.6 s | 0.5 s | `chains/relapse_stages.py`: `stage_setup_batch` 200 → 50 ms; kread/kwrite stages 50 → 5 ms |
+| host sleeps before blobs | 0.24 s | 0.02 s | `chains/relapse.py`: 50 / 20 ms → 5 / 2 ms |
+| **total (first Solicit → RELAPSE: DONE)** | **16.9 s** | **4.65 s** | |
+
+Also in this fork:
+- `chains/relapse.py`: `RELOAD_SIZE` 0xC000 → 0x6000; `TCP_QUICKACK` re-armed on every `_recv_exact` chunk.
+- `exploit.py`: Renew/Rebind seen while waiting for the 2nd Solicit are answered with a NoBinding (3) Reply (the PS5 ignores it; harmless fallback); `t_start` is now taken from the Solicit that actually yields the N leak, so DHCPv6 traffic from other LAN devices no longer inflates `Exploit time`.
+- Everything else (vuln logic, offsets, ROP/relapse logic) is unchanged. All timings are hardware-measured; multiple consecutive runs on the same PS5 13.60 completed in 4.6–5.8 s.
+
 ## 图解（一图看懂）
 
 ### 一张图看懂整个项目

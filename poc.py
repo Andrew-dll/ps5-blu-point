@@ -48,6 +48,8 @@ IS_WINDOWS = sys.platform == 'win32'
 DHCP6_SOLICIT   = 1
 DHCP6_ADVERTISE = 2
 DHCP6_REQUEST   = 3
+DHCP6_RENEW     = 5
+DHCP6_REBIND    = 6
 DHCP6_REPLY     = 7
 
 OPT_CLIENTID    = 1
@@ -488,10 +490,20 @@ def craft_short_reply(txid, cid, iaid, lifetime=3):
     ia_data += struct.pack('>HH', OPT_IA_ADDR, 24)
     ia_data += b'\x20\x01\x0d\xb8' + b'\x00' * 12 + b'\x00\x00\x00\x01'
     ia_data += struct.pack('>II', max(lifetime - 1, 1), lifetime)
+    ia_data += dhcp6_option(OPT_STATUS, struct.pack('>H', 2))
     opts = dhcp6_option(OPT_CLIENTID, cid)
     opts += dhcp6_option(OPT_SERVERID, server_duid())
     opts += dhcp6_option(OPT_IA_NA, ia_data)
-    opts += dhcp6_option(OPT_STATUS, struct.pack('>H', 0))
+    opts += dhcp6_option(OPT_STATUS, struct.pack('>H', 2))
+    return dhcp6_msg(DHCP6_REPLY, txid, opts)
+
+def craft_nobinding_reply(txid, cid, iaid):
+    ia_data = iaid + struct.pack('>II', 0, 0)
+    ia_data += dhcp6_option(OPT_STATUS, struct.pack('>H', 3))
+    opts = dhcp6_option(OPT_CLIENTID, cid)
+    opts += dhcp6_option(OPT_SERVERID, server_duid())
+    opts += dhcp6_option(OPT_IA_NA, ia_data)
+    opts += dhcp6_option(OPT_STATUS, struct.pack('>H', 3))
     return dhcp6_msg(DHCP6_REPLY, txid, opts)
 
 def extract_ia_addr(opts):
