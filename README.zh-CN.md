@@ -6,6 +6,18 @@
 
 本版 **已在 PS5 13.60 实机跑通**（ImmortalWrt 24.10.7 路由器 Netcore N60 Pro 作为攻击端）：从 DHCPv6 Solicit 到 `RELAPSE: DONE` 约 **16.5 秒**，Echo OK、kexp rv=0、elfldr 9021 起来；越狱成功后路由器自动推送 **pldmgr v0.6.6**，由它按 `autoload.txt` 自动加载插件（kstuff-ng 等）。
 
+## 图解（小白也能看懂）
+
+> 下面 4 张图也可以直接在 [docs/zh](docs/zh) 查看原图（1600×1000 PNG）。
+
+![01 总览：PS5 Blu-Point 简体中文版是什么](docs/zh/01_overview.png)
+
+![02 我们改了什么：上游原版 vs 简体中文版](docs/zh/02_what_changed.png)
+
+![03 小白三步：安装与使用](docs/zh/03_install_steps.png)
+
+![04 原理与实测：越狱的 16.5 秒](docs/zh/04_under_the_hood.png)
+
 ---
 
 ## 一、我们相对上游做了什么（Our Changes）
