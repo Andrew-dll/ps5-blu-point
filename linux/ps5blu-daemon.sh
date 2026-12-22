@@ -6,8 +6,7 @@ FW="${PS5BLU_FW:-13.60}"
 TARGET="${PS5BLU_TARGET:-10.77.0.2}"
 IP="${PS5BLU_IP:-10.77.0.1}"
 PAYLOAD="${PS5BLU_PAYLOAD:-relapse}"
-RA="${PS5BLU_RA:-5}"
-COOLDOWN="${PS5BLU_COOLDOWN:-30}"
+RA="${PS5BLU_RA:-2}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STATE="${PS5BLU_STATE:-$HOME/ps5blu}"
 LOG="$STATE/ps5blu.log"
@@ -52,34 +51,35 @@ ensure_net() {
 
 push_payload() {
     [ -f "$PUSH_PY" ] && [ -f "$PUSH_ELF" ] || return 0
-    python3 "$PUSH_PY" "$TARGET" 9021 "$PUSH_ELF" 5 >> "$LOG" 2>&1
-    if tail -n 3 "$LOG" | grep -q "PUSH_OK"; then
+    python3 "$PUSH_PY" "$TARGET" 9021 "$PUSH_ELF" 100 >> "$LOG" 2>&1
+    if tail -n 1 "$LOG" | grep -q "PUSH_OK"; then
         log "payload pushed: pldmgr"
     else
         log "payload push failed"
     fi
 }
 
+watch_log() {
+    tail -n 0 -F "$LOG" 2>/dev/null | while IFS= read -r line; do
+        case "$line" in
+            *"RELAPSE: DONE"*) push_payload ;;
+        esac
+    done
+}
+
 wait_docker
 log "daemon started: iface=$IFACE fw=$FW target=$TARGET ip=$IP root=$ROOT"
+watch_log &
 
 while :; do
     rotate
     ensure_net
     docker rm -f ps5blu-run >/dev/null 2>&1
-    start=$(wc -l < "$LOG")
     log "listening for Solicit (fw $FW)"
     docker run --rm --name ps5blu-run --network host --cap-add NET_RAW --cap-add NET_ADMIN \
         -v "$ROOT:/work" -w /work python:3.13-slim \
         python3 -u exploit.py --iface "$IFACE" --firmware "$FW" --target-ip "$TARGET" \
-        --payload "$PAYLOAD" --ra-interval "$RA" >> "$LOG" 2>&1
-    rc=$?
-    if tail -n +$((start + 1)) "$LOG" | grep -q "RELAPSE: DONE"; then
-        log "jailbreak OK (rc=$rc)"
-        push_payload
-        sleep 5
-    else
-        log "attempt ended without jailbreak (rc=$rc), retry in ${COOLDOWN}s"
-        sleep "$COOLDOWN"
-    fi
+        --payload "$PAYLOAD" --ra-interval "$RA" --forever >> "$LOG" 2>&1
+    log "exploit container exited (rc=$?), restarting"
+    sleep 1
 done

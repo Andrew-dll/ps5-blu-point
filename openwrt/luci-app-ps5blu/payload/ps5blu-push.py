@@ -18,6 +18,6 @@ for n in range(1, attempts + 1):
         sys.exit(0)
     except Exception as e:
         print(f"PUSH_RETRY attempt={n}/{attempts} {host}:{port} err={e!r}")
-        time.sleep(1.5)
+        time.sleep(0.1)
 print("PUSH_FAILED")
 sys.exit(1)

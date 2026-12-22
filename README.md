@@ -144,14 +144,13 @@ nohup ~/ps5-blu-point/linux/ps5blu-daemon.sh >/dev/null 2>&1 &
 
 What it does:
 
-- Enables IPv6 on the interface and adds the 10.77.0.1/24 address at every cycle.
-- Runs the exploit in a `python:3.13-slim` container with host networking and raw socket capabilities, using the repository at `~/ps5-blu-point`.
-- Listens for a DHCPv6 Solicit from the console, so every console boot is picked up without manual action.
-- On `RELAPSE: DONE`, pushes `pldmgr_v0.6.6.elf` to port 9021 and goes back to listening for the next boot.
-- If a run does not reach the jailbreak, waits 30 seconds and listens again.
-- Log: `~/ps5blu/ps5blu.log`, single instance via flock, rotated at 2 MB.
+- Enables IPv6 on the interface and adds the 10.77.0.1/24 address.
+- Runs the exploit with `--forever` in a `python:3.13-slim` container with host networking and raw socket capabilities: the DHCPv6 Solicit listener stays active with no cooldown between attempts, so every console boot is picked up at once.
+- Watches the log and pushes `pldmgr_v0.6.6.elf` to port 9021 the moment `RELAPSE: DONE` appears, retrying every 0.1 seconds while elfldr comes up.
+- Restarts the listener right after a successful jailbreak, ready for the next console boot.
+- Log: `~/ps5blu/ps5blu.log`, single instance via flock.
 
-Settings can be overridden with environment variables: `PS5BLU_IFACE`, `PS5BLU_FW`, `PS5BLU_TARGET`, `PS5BLU_IP`, `PS5BLU_PAYLOAD`, `PS5BLU_RA`, `PS5BLU_COOLDOWN`, `PS5BLU_STATE`.
+Settings can be overridden with environment variables: `PS5BLU_IFACE`, `PS5BLU_FW`, `PS5BLU_TARGET`, `PS5BLU_IP`, `PS5BLU_PAYLOAD`, `PS5BLU_RA`, `PS5BLU_STATE`.
 
 Stop it with `pkill -f ps5blu-daemon.sh` and remove the `@reboot` line with `crontab -e`.
 
