@@ -23,6 +23,7 @@ All three vulnerabilities confirmed present via static analysis (MOVBE cluster +
 | **8.00–13.60** | 24 versions | **Full jailbreak** (DHCPv6 → KASLR → relapse → kexec) | Live-tested on 13.20. Native `pop rdx` + LK R8 JOP |
 | **7.00–7.61** | 6 versions | **Full jailbreak** (via LC R8 JOP fallback) | `mov r8,rbx;call rax` from libSceLibcInternal. Needs live test |
 | **4.03–6.50** | 12 versions | **DHCPv6 RCE + KASLR leak** | No upstream relapse OID offsets. 4.xx/5.xx use `mov rdx,rsi` fallback (no native `pop rdx`) |
+| **14.00** | 1 version | **DHCPv6 RCE** (userland PoC, hardware-confirmed) | Notification RCE live-tested on retail. Relapse patched on 14.00 — userland chain only |
 | 14.22–14.23 | — | Vulns confirmed, offsets not derived | — |
 | **14.42+** | — | **Patched** | OOB read and stack overflow both fixed |
 
