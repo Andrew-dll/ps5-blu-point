@@ -1,5 +1,19 @@
 # 更新日志（简体中文分支）
 
+## v1.2.2 — 同步上游 `4b69503`（GOT 项修正 + ShellCore 段恢复）
+
+### 上游同步
+- **`4b69503` Merge PR #5 / `a41a3f7` Restore ShellCore segment metadata after Relapse**：Relapse 后调用新增 `external/post_return_repair.bin`（由 `post_return_repair.c/.ld` 编译）恢复 SceShellCore 的段元数据，应改善越狱后 UI/系统稳定性。
+- **`cb003f1` Fix wrong GOT entries for memset/_close on 16 firmwares + add GOT NID check**：修正 16 个固件的 memset/_close GOT 项，并给 `tools/verify.py` 增加 GOT NID 校验。
+- **`1cda124` Revert 11.40/11.60 OID offsets to PLK values**：还原之前错误的 -8 OID 修正。
+- 仍包含 `11927c5` 的固件无关 relapse 链（去掉全部硬编码 13.20 偏移，硬件确认 7.61 / 13.20 / 13.60）。
+
+### 本分支
+- OpenWrt 插件重新构建为 **1.2.2-r1**（内置 pldmgr v0.6.6、安全 daemon、自动推送/自动加载）。
+- Windows 一键 exe 重建为 **PS5_BluPoint_v1.2.2_win_x64.exe**（仍内置 Python+scapy、只需一次 Npcap 驱动、在 exe 内运行 exploit）。
+- 海报重新生成（v1.2.2，一图看懂）；README 移除过时的 4 张分图，仅保留合并海报；「一句话」改为准确表述（以前手动点 Y2JB/小地球，现在全自动）。
+- 发行版命名不再使用“小白版/小白海报”字样（统一为“一图看懂/支持系统版本”）。
+
 ## v1.2.1 — Windows 工具依赖集成 + 小白海报修订
 
 - **Windows exe 依赖集成**：用 PyInstaller `--collect-all scapy` 把 **Python 运行时 + scapy** 全部打进单文件 `PS5_BluPoint_v1.2.1_win_x64.exe`（25,150,537 B）；不再需要安装 Python / pip / scapy，只剩系统驱动 **Npcap** 需要装一次（exe 启动时自动检测，缺失会弹窗引导去 npcap.com 下载，安装时勾选 WinPcap API 兼容）。

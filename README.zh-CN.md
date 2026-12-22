@@ -1,30 +1,20 @@
-# PS5 Blu-Point 简体中文版（v1.2.1）
+# PS5 Blu-Point 简体中文版（v1.2.2）
 
 > 基于 [Gl0ttis/ps5-blu-point](https://github.com/Gl0ttis/ps5-blu-point)（DHCPv6 预认证远程代码执行，PS5 4.03–13.60，14.42 起已修补）的汉化与工程化分支。
 > 本 fork：[lzq960605/ps5-blu-point](https://github.com/lzq960605/ps5-blu-point)，工作分支 **`zh-cn`**。
-> **一句话（小白版）**：以前 PS5 每次开机都要手动打开 Y2JB / 小地球 之类的越狱工具点一下，成功后再进插件管理器把插件一个个手动打开；现在路由器装好这个中文插件、PS5 填一次手动 IP，之后每次开机**自动越狱（约 16.5 秒）**，并**自动打开插件管理器、按你保存的清单把 kstuff-ng 等插件逐个开好**，全程不用敲命令。
+> **一句话看懂**：以前 PS5 每次开机都要手动打开 Y2JB / 小地球 之类的越狱工具点一下；现在路由器装好这个中文插件、PS5 填一次手动 IP，之后每次开机**自动越狱（约 16.5 秒）**，并**自动打开插件管理器、按你保存的清单把 kstuff-ng 等插件逐个开好**，全程不用敲命令。
 
-> 同步的上游提交：`3583807` → `b1366cc`（Relapse 工作区迁出 libSceNet pool，全固件）→ `da76f3b`（11.40/11.60 OID 校正）→ **`11927c5`（去掉 relapse 链里所有硬编码 13.20 偏移，固件无关；硬件确认 13.20 / 13.60）**。
+> 同步的上游提交：`3583807` → `b1366cc`（Relapse 工作区迁出 libSceNet pool）→ `da76f3b` → `11927c5`（去掉硬编码 13.20 偏移，固件无关）→ **`4b69503`（修正 16 个固件 memset/_close 的 GOT 项、Relapse 后恢复 ShellCore 段元数据、还原 11.40/11.60 OID）**。
 
 本版 **已在 PS5 13.60 实机跑通**（ImmortalWrt 24.10.7 路由器 Netcore N60 Pro 作为攻击端）：从 DHCPv6 Solicit 到 `RELAPSE: DONE` 约 **16.5 秒**，Echo OK、kexp rv=0、elfldr 9021 起来；越狱成功后路由器自动推送 **pldmgr v0.6.6**，由它按 `autoload.txt` 自动加载插件（kstuff-ng 等）。
 
-## 图解（小白也能看懂）
+## 图解（一图看懂）
 
 ### 一张图看懂整个项目
 
-![一图看懂 PS5 Blu-Point 简体中文版 v1.2.1](docs/zh/00_all_in_one.png)
+![一图看懂 PS5 Blu-Point 简体中文版 v1.2.2](docs/zh/00_all_in_one.png)
 
 > 也可以直接打开 [docs/zh/00_all_in_one.png](docs/zh/00_all_in_one.png)（1600×2790 长图）。
-
-### 分图版（4 张，1600×1000）
-
-![01 总览：PS5 Blu-Point 简体中文版是什么](docs/zh/01_overview.png)
-
-![02 我们改了什么：上游原版 vs 简体中文版](docs/zh/02_what_changed.png)
-
-![03 小白三步：安装与使用](docs/zh/03_install_steps.png)
-
-![04 原理与实测：越狱的 16.5 秒](docs/zh/04_under_the_hood.png)
 
 ---
 
@@ -67,7 +57,7 @@
 
 ### 3. Windows 一键破解工具（GUI，简体中文）
 - `windows/PS5_BluPoint_一键破解.py` / `一键破解.bat`：Tkinter 图形界面；
-- PyInstaller 单文件 exe 发布：`windows/dist/PS5_BluPoint_v1.2.1_win_x64.exe`（内置 `exploit.py/poc.py/rop.py/offsets.py/kaslr_leak.py/chains/external` 全部最新代码，运行时不需装上游脚本）；
+- PyInstaller 单文件 exe 发布：`windows/dist/PS5_BluPoint_v1.2.2_win_x64.exe`（内置 `exploit.py/poc.py/rop.py/offsets.py/kaslr_leak.py/chains/external` 全部最新代码，运行时不需装上游脚本）；
 - 功能：管理员自提权、自动列网卡并预选有线、临时加 `10.77.0.1/24`（退出还原）、固件默认 13.60（失败可自动回退相邻版本）、payload `relapse`、实时中文日志；
 - 前置：管理员、`pip install scapy`、安装 [Npcap](https://npcap.com/)（Windows 发 IPv6 RA）；PS5 手动 IP `10.77.0.2 / 255.255.255.0 / 网关 10.77.0.1 / DNS 10.77.0.1`；
 - Windows 工具负责一键越狱本身；自动推送 pldmgr（autoload）目前是 OpenWrt 插件 daemon 的功能。
@@ -85,7 +75,7 @@
 
 ```
 PS5 手动网络：IP 10.77.0.2 / 子网掩码 255.255.255.0 / 网关 10.77.0.1 / DNS 10.77.0.1
-路由器：opkg install luci-app-ps5blu_1.2.1-r1_all.ipk；uci set ps5blu.main.enabled=1；/etc/init.d/ps5blu restart
+路由器：opkg install luci-app-ps5blu_1.2.2-r1_all.ipk；uci set ps5blu.main.enabled=1；/etc/init.d/ps5blu restart
 PS5 重启/点“测试互联网连接” → 约 16.5 秒：
   Solicit → OOB 泄漏 N → GOT leak → LC/LK → KASLR → ROP pivt → TCP → Echo OK → relapse(park_workers/setup_batch/kread_batch/kwrite32_oidc/jitshm/mmap_fd/call_shellcode) → kexp rv=0 status=0 → RELAPSE: DONE
   → 路由自动推送 pldmgr_v0.6.6.elf (2,845,144 B) 到 10.77.0.2:9021 → PUSH_OK attempt=2
@@ -94,7 +84,7 @@ PS5 重启/点“测试互联网连接” → 约 16.5 秒：
 
 - 耗时：成功轮约 16.5–33 秒（含一次 62 秒慢轮）；`Exploit time` 从首个 Solicit 起算；
 - 稳定性：上游 `b1366cc`（工作区迁出 libSceNet pool）之后，成功轮越狱后主机不再必崩（可进 pldmgr/WFM 界面）；但 13.60 仍非 100% 命中，失败轮可能卡在 relapse 的 `park_workers/setup_batch/kread_batch` 或报 `ConnectionResetError`、`Echo failed (0B)`、`timed out`，主机可能卡死/自动重启 → 长按电源 10–15 秒强制关机、等 20 秒再开即可恢复；daemon 的冷却 300s + 连续 2 次失败熔断避免循环追打；
-- 上游 `11927c5` 描述硬件确认 13.60（Dr.YenYen）；本分支同步后尚未再刷机复测 11927c5（路由器当前运行的是 11927c5 之前的 `b1366cc` 稳定实测组合），重新安装 v1.2.1 ipk 即可使用最新链路。
+- 上游 `11927c5` 描述硬件确认 13.60（Dr.YenYen）；本分支同步后尚未再刷机复测 11927c5（路由器当前运行的是 11927c5 之前的 `b1366cc` 稳定实测组合），重新安装 v1.2.2 ipk 即可使用最新链路。
 
 ### 安全/使用提醒
 - 越狱后 `libSceNet` 定时器线程/网络栈被改写，PSN 登录、“测试互联网连接”等网络操作可能异常或崩溃；**重启主机即恢复**（越狱为内存态）。建议只在需要时手动启用，不作为日常开机常驻；
@@ -111,11 +101,11 @@ PS5 重启/点“测试互联网连接” → 约 16.5 秒：
 ## 三、安装与使用
 
 ### A. OpenWrt 插件（推荐，自动越狱 + 推 pldmgr）
-从本仓库 [Releases](https://github.com/lzq960605/ps5-blu-point/releases) 下载 `luci-app-ps5blu_1.2.1-r1_all.ipk` 或自行编译：
+从本仓库 [Releases](https://github.com/lzq960605/ps5-blu-point/releases) 下载 `luci-app-ps5blu_1.2.2-r1_all.ipk` 或自行编译：
 
 ```sh
 # 方式 1：直接安装（ImmortalWrt 24.10 系列，需 luci-base/python3-light/python3-logging）
-opkg install luci-app-ps5blu_1.2.1-r1_all.ipk
+opkg install luci-app-ps5blu_1.2.2-r1_all.ipk
 rm -rf /tmp/luci-*
 # LuCI → 服务 → PS5 Blu-Point 越狱：勾选“开机自动运行”可不必；测试时可直接 SSH：
 uci set ps5blu.main.enabled=1
@@ -133,7 +123,7 @@ uci commit ps5blu
 每次越狱成功后 daemon 写 `/var/run/ps5blu.done` 并退出；要再跑一次：`rm -f /var/run/ps5blu.done /var/run/ps5blu.fused /tmp/ps5blu.log; uci set ps5blu.main.enabled=1; uci commit; /etc/init.d/ps5blu restart`。
 
 ### B. Windows 一键工具
-下载 Release 里的 `PS5_BluPoint_v1.2.1_win_x64.exe`，右键**以管理员身份运行**；exe 内置 Python+scapy，只需装一次 Npcap 驱动。PS5 改手动 IP `10.77.0.2` 后点「开始一键破解」，再在 PS5 点“测试互联网连接”或重启。也可直接源码运行 `windows\一键破解.bat`（需 Python 3.8+、scapy、Npcap）。
+下载 Release 里的 `PS5_BluPoint_v1.2.2_win_x64.exe`，右键**以管理员身份运行**；exe 内置 Python+scapy，只需装一次 Npcap 驱动。PS5 改手动 IP `10.77.0.2` 后点「开始一键破解」，再在 PS5 点“测试互联网连接”或重启。也可直接源码运行 `windows\一键破解.bat`（需 Python 3.8+、scapy、Npcap）。
 
 ### C. 上游原始命令行（Linux / Windows 源码）
 仍可按上游 README 使用 `exploit.py --iface eth0 --target-ip 10.77.0.2 --firmware 13.60 --payload relapse`；本分支文件与上游 `11927c5` 同步。

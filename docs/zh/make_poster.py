@@ -22,7 +22,7 @@ def poster():
     d = ImageDraw.Draw(img)
     # ---------- header
     d.rounded_rectangle((60, 46, 68, 174), radius=4, fill=mi.hexrgb(mi.CYAN))
-    mi.T(d, (88, 46), "PS5 Blu-Point 简体中文版 v1.2.1  ·  小白一图看懂", mi.font(25, True), mi.CYAN)
+    mi.T(d, (88, 46), "PS5 Blu-Point 简体中文版 v1.2.2  ·  一图看懂", mi.font(25, True), mi.CYAN)
     mi.T(d, (88, 82), "PS5 13.60：开机自动越狱，插件也自动开好", mi.font(60, True), mi.WHITE)
     mi.T(d, (90, 164), "以前开机还要手动点 Y2JB / 小地球越狱；现在装好这套，重启一下就自动完成（PS5 13.60 已实测）", mi.font(26), mi.MUTED)
     px = 880
@@ -170,7 +170,7 @@ def poster():
     mi.T(d, (182, y + 42), "越狱后网络可能不稳 / PSN 异常，重启主机即可恢复。详细教程、日志和源码见仓库 README.zh-CN.md / CHANGELOG.zh-CN.md。", mi.font(20), "#fda4af")
     y += 84 + 26
     d.line((60, y, W - 60, y), fill=mi.hexrgb(mi.BORDER), width=2)
-    mi.T(d, (60, y + 14), "PS5 Blu-Point 简体中文版 v1.2.1  ·  fork: lzq960605/ps5-blu-point (branch zh-cn)  ·  基于上游 Gl0ttis/ps5-blu-point 11927c5", mi.font(21), mi.DIM)
+    mi.T(d, (60, y + 14), "PS5 Blu-Point 简体中文版 v1.2.2  ·  fork: lzq960605/ps5-blu-point (branch zh-cn)  ·  基于上游 Gl0ttis/ps5-blu-point 11927c5", mi.font(21), mi.DIM)
 
     img.save(os.path.join(OUT, "00_all_in_one.png"))
     print("saved poster", W, H, "content bottom", y + 44)
