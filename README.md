@@ -28,6 +28,7 @@ Fork of [lzq960605/ps5-blu-point](https://github.com/lzq960605/ps5-blu-point), i
 - [Step 2: configure the console](#step-2-configure-the-console)
 - [Step 3: run the exploit and trigger the console](#step-3-run-the-exploit-and-trigger-the-console)
 - [Expected output](#expected-output)
+- [Always-on daemon (Linux)](#always-on-daemon-linux)
 - [Speed tuning](#speed-tuning)
 - [Also included](#also-included)
 - [Something went wrong?](#something-went-wrong)
@@ -126,6 +127,32 @@ Exploit time: 4.6s (from first Solicit)
 
 After that, elfldr on the console accepts a payload ELF on TCP port 9021. For example the OpenWrt plugin in this repository pushes `pldmgr_v0.6.6.elf` to `10.77.0.2:9021` automatically.
 
+## Always-on daemon (Linux)
+
+`linux/ps5blu-daemon.sh` keeps an always-on Linux host listening, so the console is jailbroken every time it boots. Install it as a systemd user service on the attacker machine:
+
+```
+git clone https://github.com/Andrew-dll/ps5-blu-point ~/ps5-blu-point
+mkdir -p ~/.config/systemd/user
+cp ~/ps5-blu-point/linux/ps5blu.service ~/.config/systemd/user/
+loginctl enable-linger "$USER"
+systemctl --user daemon-reload
+systemctl --user enable --now ps5blu.service
+```
+
+What it does:
+
+- Enables IPv6 on the interface and adds the 10.77.0.1/24 address at every cycle.
+- Runs the exploit in a `python:3.13-slim` container with host networking and raw socket capabilities, using the repository at `~/ps5-blu-point`.
+- Listens for a DHCPv6 Solicit from the console, so every console boot is picked up without manual action.
+- On `RELAPSE: DONE`, pushes `pldmgr_v0.6.6.elf` to port 9021 and goes back to listening for the next boot.
+- If a run does not reach the jailbreak, waits 30 seconds and listens again.
+- Log: `~/ps5blu/ps5blu.log`, single instance via flock, rotated at 2 MB.
+
+Settings can be overridden with environment variables: `PS5BLU_IFACE`, `PS5BLU_FW`, `PS5BLU_TARGET`, `PS5BLU_IP`, `PS5BLU_PAYLOAD`, `PS5BLU_RA`, `PS5BLU_COOLDOWN`, `PS5BLU_STATE`.
+
+Stop it with `systemctl --user disable --now ps5blu.service`.
+
 ## Speed tuning
 
 From the console's first DHCPv6 Solicit to `RELAPSE: DONE`, PS5 13.60: **16.9 s before, 4.65 s after**. Repeat runs finished in 4.6 to 5.8 seconds.
@@ -150,6 +177,7 @@ All other logic, including vulnerability handling, offsets, ROP and Relapse chai
 
 | Path | What it is |
 | --- | --- |
+| `linux/` | Always-on daemon script and systemd user unit for an attacker machine that stays powered on |
 | `openwrt/luci-app-ps5blu` | OpenWrt and ImmortalWrt LuCI plugin. Jailbreaks the console automatically at boot (tested on 13.60), pushes pldmgr v0.6.6 and loads the plugins listed in its autoload file |
 | `windows/` | One-click Windows GUI and packaged executable |
 | `vuln_test.py` | Firmware-independent vulnerability checker, confirms the OOB read and the DNS overflow |
