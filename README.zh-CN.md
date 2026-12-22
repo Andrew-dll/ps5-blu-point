@@ -14,15 +14,15 @@ Measured from the PS5's first DHCPv6 Solicit (EUI-64 `fe80::`) to `RELAPSE: DONE
 
 | what | before | after | change |
 |------|--------|-------|--------|
-| Relapse bootstrap wait | 4.5 s | 0.05 s | `kaslr_leak.py`: `r.sleep(5000000)` → `50000`; route-lookup sleep `100000` → `20000` |
+| Relapse bootstrap wait | 4.5 s | 0.05 s | `kaslr_leak.py`: `r.sleep(5000000)` to `50000`; route-lookup sleep `100000` to `20000` |
 | wait for 2nd Solicit after exchange 1 | 5.9 s | 2.7 s | exchange-1 Reply now carries Status NoAddrsAvail (2), in IA_NA and top level (`poc.craft_short_reply`), so the PS5 restarts Solicit instead of going through Renew/Rebind |
 | TCP :9020 connect | 0.4–1.0 s | <0.05 s | retry every 20 ms from t=0, break on success (`exploit.py`) |
-| Relapse stage sleeps | 3.6 s | 0.5 s | `chains/relapse_stages.py`: `stage_setup_batch` 200 → 50 ms; kread/kwrite stages 50 → 5 ms |
-| host sleeps before blobs | 0.24 s | 0.02 s | `chains/relapse.py`: 50 / 20 ms → 5 / 2 ms |
-| **total (first Solicit → RELAPSE: DONE)** | **16.9 s** | **4.65 s** | |
+| Relapse stage sleeps | 3.6 s | 0.5 s | `chains/relapse_stages.py`: `stage_setup_batch` 200 to 50 ms; kread/kwrite stages 50 to 5 ms |
+| host sleeps before blobs | 0.24 s | 0.02 s | `chains/relapse.py`: 50 / 20 ms to 5 / 2 ms |
+| **total (first Solicit to RELAPSE: DONE)** | **16.9 s** | **4.65 s** | |
 
 Also in this fork:
-- `chains/relapse.py`: `RELOAD_SIZE` 0xC000 → 0x6000; `TCP_QUICKACK` re-armed on every `_recv_exact` chunk.
+- `chains/relapse.py`: `RELOAD_SIZE` 0xC000 to 0x6000; `TCP_QUICKACK` re-armed on every `_recv_exact` chunk.
 - `exploit.py`: Renew/Rebind seen while waiting for the 2nd Solicit are answered with a NoBinding (3) Reply (the PS5 ignores it; harmless fallback); `t_start` is now taken from the Solicit that actually yields the N leak, so DHCPv6 traffic from other LAN devices no longer inflates `Exploit time`.
 - Everything else (vuln logic, offsets, ROP/relapse logic) is unchanged. All timings are hardware-measured; multiple consecutive runs on the same PS5 13.60 completed in 4.6–5.8 s.
 
