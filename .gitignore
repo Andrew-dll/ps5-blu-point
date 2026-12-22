@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.pyo
+.env
+*.swp
+*.swo
+*~
+.DS_Store
+.claude/
+memory/
+scratch/
+tools/
+payloads/
+docs/
+tests/
+chains/
+writeup.md
