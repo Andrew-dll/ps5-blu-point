@@ -1,7 +1,7 @@
 # PS5 Blu-Point 简体中文版（v1.2.2）
 
 > 基于 [Gl0ttis/ps5-blu-point](https://github.com/Gl0ttis/ps5-blu-point)（DHCPv6 预认证远程代码执行，PS5 4.03–13.60，14.42 起已修补）的汉化与工程化分支。
-> 本 fork：[lzq960605/ps5-blu-point](https://github.com/lzq960605/ps5-blu-point)，工作分支 **`zh-cn`**。
+> 本 fork：[lzq960605/ps5-blu-point](https://github.com/lzq960605/ps5-blu-point)，工作分支 **`zh-cn`**。English overview of this fork: [README.en.md](README.en.md)
 > **一句话看懂**：以前 PS5 每次开机都要手动打开 Y2JB / 小地球 之类的越狱工具点一下；现在路由器装好这个中文插件、PS5 填一次手动 IP，之后每次开机**自动越狱（约 16.5 秒）**，并**自动打开插件管理器、按你保存的清单把 kstuff-ng 等插件逐个开好**，全程不用敲命令。
 
 > 同步的上游提交：`3583807` → `b1366cc`（Relapse 工作区迁出 libSceNet pool）→ `da76f3b` → `11927c5`（去掉硬编码 13.20 偏移，固件无关）→ **`4b69503`（修正 16 个固件 memset/_close 的 GOT 项、Relapse 后恢复 ShellCore 段元数据、还原 11.40/11.60 OID）**。
