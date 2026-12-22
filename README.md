@@ -2,6 +2,8 @@
 
 > 基于 [Gl0ttis/ps5-blu-point](https://github.com/Gl0ttis/ps5-blu-point)（DHCPv6 预认证远程代码执行，PS5 4.03–13.60，14.42 起已修补）的汉化与工程化分支。
 > 本 fork：[lzq960605/ps5-blu-point](https://github.com/lzq960605/ps5-blu-point)，工作分支 **`zh-cn`**。
+> **一句话（小白版）**：以前 PS5 每次开机都要手动打开 Y2JB / 小地球 之类的越狱工具点一下，成功后再进插件管理器把插件一个个手动打开；现在路由器装好这个中文插件、PS5 填一次手动 IP，之后每次开机**自动越狱（约 16.5 秒）**，并**自动打开插件管理器、按你保存的清单把 kstuff-ng 等插件逐个开好**，全程不用敲命令。
+
 > 同步的上游提交：`3583807` → `b1366cc`（Relapse 工作区迁出 libSceNet pool，全固件）→ `da76f3b`（11.40/11.60 OID 校正）→ **`11927c5`（去掉 relapse 链里所有硬编码 13.20 偏移，固件无关；硬件确认 13.20 / 13.60）**。
 
 本版 **已在 PS5 13.60 实机跑通**（ImmortalWrt 24.10.7 路由器 Netcore N60 Pro 作为攻击端）：从 DHCPv6 Solicit 到 `RELAPSE: DONE` 约 **16.5 秒**，Echo OK、kexp rv=0、elfldr 9021 起来；越狱成功后路由器自动推送 **pldmgr v0.6.6**，由它按 `autoload.txt` 自动加载插件（kstuff-ng 等）。
