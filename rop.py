@@ -24,7 +24,6 @@ def set_firmware(fw):
     global N_SENDNOTIF, N_PLT_USLEEP, N_PLT_IOCTL, N_PLT_SOCKETEX
     global N_PLT_BIND, N_PLT_LISTEN, N_PLT_ACCEPT, N_PLT_READ, N_PLT_MEMCPY
     global N_PLT_PTHREAD_CREATE, N_PLT_PTHREAD_JOIN, N_PLT_MUTEX_UNLOCK
-    global N_SET_SYSCTL, N_GET_SYSCTL
     global N_OFF_CONN_FD, N_OFF_TMR6, N_OFF_TMR6_HEAD
     global N_BUF_RECV, N_DATA_START, N_SESSION_HEAD
     global N_SYNC_OBJ_PTR, N_SYNC_SIGNAL, N_THREAD_EXIT
@@ -67,9 +66,6 @@ def set_firmware(fw):
     N_PLT_PTHREAD_CREATE = _sn['plt_pthread_create']
     N_PLT_PTHREAD_JOIN   = _sn['plt_pthread_join']
     N_PLT_MUTEX_UNLOCK   = _sn['plt_pthread_mutex_unlock']
-    N_SET_SYSCTL = _sn['set_sysctl']
-    N_GET_SYSCTL = _sn['get_sysctl']
-
     N_OFF_CONN_FD    = _sn['buf_recv'] + 0x1000
     N_OFF_TMR6       = _sn['timer_mgr']
     N_OFF_TMR6_HEAD  = _sn['timer_mgr'] + 8
