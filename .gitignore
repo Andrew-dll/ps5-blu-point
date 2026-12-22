@@ -16,3 +16,4 @@ tests/
 chains/
 writeup.md
 firmware/
+tools/verify.py
