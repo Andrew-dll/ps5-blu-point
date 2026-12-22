@@ -5,7 +5,6 @@
 # ═══════════════════════════════════════════════════════════════════
 
 _RELAPSE_COMMON = {
-    'proc_aio_info': 0x0C48,
     'aio_group': {'num': 0x00, 'state': 0x08, 'waiters': 0x50},
     'aio_id_table': {'pages': 0x220, 'slot_stride': 0x30, 'entry_type': 0x160},
     'pipe': {'count': 0x00, 'in_': 0x04, 'out': 0x08, 'size': 0x0C,
@@ -300,6 +299,15 @@ RELAPSE_OFFSETS = {
         walk_counter=0x03D831B8, node_mutex=0x01A9BAB8, rodata_probe=0x01379D6C,
     ),
 }
+
+for _fw, _off in RELAPSE_OFFSETS.items():
+    _maj = int(_fw.split('.')[0])
+    if _maj < 10:
+        _off['proc_aio_info'] = 0x0C38
+    elif _maj < 12:
+        _off['proc_aio_info'] = 0x0C40
+    else:
+        _off['proc_aio_info'] = 0x0C48
 
 RELAPSE_TUNE = {
     'waiters': 10,
