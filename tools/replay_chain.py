@@ -147,9 +147,16 @@ class ChainReplayer:
         mu.mem_write(base_addr, chain_bytes)
 
         # Map data sections (BSS/globals referenced by ROP)
-        for region_start in [N_BASE + 0x40000, N_BASE + 0x49000, N_BASE + 0x65000,
-                             N_BASE + 0x50000, N_BASE + 0x8B000, N_BASE + 0x51000]:
-            self._map_region(region_start, 0x2000)
+        # Addresses vary by generation: 7.xx uses 0x44000+, 8.xx+ uses 0x40000+
+        sn = self.sn
+        data_regions = set()
+        for key in ['buf_recv', 'buf_hdr', 'data_start', 'timer_mgr', 'session_head',
+                     'got_memset', 'got_close', 'sync_obj_ptr', 'pool_start']:
+            if key in sn:
+                data_regions.add((sn[key] >> 12) << 12)  # page-align
+        data_regions.update([0x50000, 0x8B000, 0x51000])  # BSS unlink artifacts
+        for page in sorted(data_regions):
+            self._map_region(N_BASE + page, 0x2000)
 
         # Write a fake conn_fd
         conn_fd_addr = N_BASE + self.sn['buf_recv'] + 0x1000
