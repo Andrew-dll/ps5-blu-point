@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="300" viewBox="0 0 1280 300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a0f1c"/>
+      <stop offset="0.55" stop-color="#101b33"/>
+      <stop offset="1" stop-color="#0d1424"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0070d1"/>
+      <stop offset="1" stop-color="#4f8cff"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#1e5fd0" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#1e5fd0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="300" fill="url(#bg)"/>
+  <circle cx="1040" cy="60" r="220" fill="url(#glow)"/>
+  <circle cx="220" cy="280" r="180" fill="url(#glow)" opacity="0.6"/>
+  <rect x="0" y="296" width="1280" height="4" fill="url(#accent)"/>
+  <g font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" text-anchor="middle">
+    <text x="640" y="132" font-size="64" font-weight="700" fill="#ffffff">PS5 Blu-Point</text>
+    <text x="640" y="176" font-size="22" fill="#9fb3d1">DHCPv6 pre-authentication RCE and Relapse kernel jailbreak over the local network</text>
+    <g font-size="15" font-weight="600" fill="#cfe0ff">
+      <rect x="352" y="206" width="168" height="30" rx="6" fill="#12233f" stroke="#2c4a75"/>
+      <text x="436" y="226">PS5 8.00 to 13.60</text>
+      <rect x="536" y="206" width="196" height="30" rx="6" fill="#12233f" stroke="#2c4a75"/>
+      <text x="634" y="226">Hardware-tested on 13.60</text>
+      <rect x="748" y="206" width="168" height="30" rx="6" fill="#12233f" stroke="#2c4a75"/>
+      <text x="832" y="226">4.65 s full chain</text>
+    </g>
+  </g>
+</svg>
