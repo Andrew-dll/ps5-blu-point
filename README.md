@@ -8,7 +8,13 @@
 
 ## 图解（小白也能看懂）
 
-> 下面 4 张图也可以直接在 [docs/zh](docs/zh) 查看原图（1600×1000 PNG）。
+### 一张图看懂整个项目
+
+![一图看懂 PS5 Blu-Point 简体中文版 v1.2.0](docs/zh/00_all_in_one.png)
+
+> 也可以直接打开 [docs/zh/00_all_in_one.png](docs/zh/00_all_in_one.png)（1600×2790 长图）。
+
+### 分图版（4 张，1600×1000）
 
 ![01 总览：PS5 Blu-Point 简体中文版是什么](docs/zh/01_overview.png)
 
