@@ -35,7 +35,7 @@ def set_firmware(fw):
     LC_RET       = _lc['ret']
     LC_LOAD_RDI    = _lc['load_rdi']
     LC_POP_RBX_R14 = _lc['pop_rbx_r14']
-    LC_ADD_RAX_RDI = _lc['add_rax_rdi']
+    LC_ADD_RAX_RDI = _lc.get('add_rax_rdi')
     LC_CALL_RAX    = _lc['call_rax']
     LC_JMP_RAX     = _lc['jmp_rax']
 
