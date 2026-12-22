@@ -357,10 +357,13 @@ class ChainReplayer:
                 except UcError:
                     pass
 
-    def run_chain(self, chain_bytes, base_addr, label='chain', start_rsp=None):
+    def run_chain(self, chain_bytes, base_addr, label='chain', start_rsp=None,
+                   sim_recvfrom_data=None):
         """Execute a chain and return ReplayResult."""
         mu = self._setup_emu()
         result = ReplayResult()
+        if sim_recvfrom_data:
+            result._recvfrom_data = sim_recvfrom_data
 
         self._map_region(base_addr, len(chain_bytes) + 0x10000)
         mu.mem_write(base_addr, chain_bytes)
@@ -584,6 +587,26 @@ class ChainReplayer:
                         fd_val = uc.reg_read(UC_X86_REG_RDI)
                         open_fds.discard(fd_val)
                         uc.reg_write(UC_X86_REG_RAX, 0)
+                    elif name == 'lk_mmap':
+                        size = uc.reg_read(UC_X86_REG_RSI)
+                        prot = uc.reg_read(UC_X86_REG_RDX)
+                        flags = uc.reg_read(UC_X86_REG_R10)
+                        mmap_addr = getattr(result, '_next_mmap', 0x900000000)
+                        result._next_mmap = mmap_addr + max(size, PAGE)
+                        self._map_region(mmap_addr, size)
+                        uc.reg_write(UC_X86_REG_RAX, mmap_addr)
+                        result.syscalls[-1] = f'mmap(sz=0x{size:x},prot={prot},flags=0x{flags:x})→0x{mmap_addr:x}'
+                    elif name == 'lk_recvfrom':
+                        buf = uc.reg_read(UC_X86_REG_RSI)
+                        nbytes = uc.reg_read(UC_X86_REG_RDX)
+                        flags = uc.reg_read(UC_X86_REG_R10)
+                        sim_data = getattr(result, '_recvfrom_data', None)
+                        if sim_data and len(sim_data) >= nbytes:
+                            uc.mem_write(buf, sim_data[:nbytes])
+                            result._recvfrom_data = sim_data[nbytes:]
+                        elif nbytes <= 8:
+                            uc.mem_write(buf, b'\x00' * nbytes)
+                        uc.reg_write(UC_X86_REG_RAX, nbytes)
                     elif name in ('lk_write', 'lk_read'):
                         # Return the requested byte count (success)
                         nbytes = uc.reg_read(UC_X86_REG_RDX)
@@ -661,8 +684,49 @@ class ChainReplayer:
             uc.emu_stop()
             return False
 
+        def hook_syscall(uc, user_data):
+            sysno = uc.reg_read(UC_X86_REG_RAX)
+            rdi = uc.reg_read(UC_X86_REG_RDI)
+            rsi = uc.reg_read(UC_X86_REG_RSI)
+            rdx = uc.reg_read(UC_X86_REG_RDX)
+            r10 = uc.reg_read(UC_X86_REG_R10)
+            r8  = uc.reg_read(UC_X86_REG_R8)
+            if sysno == 0x1D:  # SYS_recvfrom
+                result.syscalls.append('recvfrom')
+                if rdi not in (0, 42):
+                    _check_known_fd('recvfrom(raw)', 'fd', rdi)
+                elif rdi == 0:
+                    _warn(f'recvfrom(raw): fd=0 (memcpy may not have populated fd slot)')
+                _check_ptr('recvfrom(raw)', 'buf', rsi)
+                if r8 != 0:
+                    _check_ptr('recvfrom(raw)', 'from(r8)', r8)
+                sim = getattr(result, '_recvfrom_data', None)
+                if sim and len(sim) >= rdx:
+                    try:
+                        uc.mem_write(rsi, sim[:rdx])
+                        result._recvfrom_data = sim[rdx:]
+                    except UcError:
+                        self._map_region(rsi, rdx)
+                        uc.mem_write(rsi, sim[:rdx])
+                elif rdx <= 0x10000:
+                    self._map_region(rsi, rdx)
+                uc.reg_write(UC_X86_REG_RAX, rdx)
+            elif sysno == 477:  # SYS_mmap
+                size = rsi
+                prot = rdx
+                flags = r10
+                mmap_addr = getattr(result, '_next_mmap', 0x900000000)
+                result._next_mmap = mmap_addr + max(size, PAGE)
+                self._map_region(mmap_addr, size)
+                uc.reg_write(UC_X86_REG_RAX, mmap_addr)
+                result.syscalls.append(f'mmap(raw,sz=0x{size:x})→0x{mmap_addr:x}')
+            else:
+                uc.reg_write(UC_X86_REG_RAX, 0)
+
         h1 = mu.hook_add(UC_HOOK_CODE, hook_code)
-        from unicorn import UC_HOOK_MEM_WRITE_PROT, UC_HOOK_MEM_READ_PROT
+        from unicorn import UC_HOOK_INSN, UC_HOOK_MEM_WRITE_PROT, UC_HOOK_MEM_READ_PROT
+        from unicorn.x86_const import UC_X86_INS_SYSCALL
+        h_sys = mu.hook_add(UC_HOOK_INSN, hook_syscall, None, 1, 0, UC_X86_INS_SYSCALL)
         h2 = mu.hook_add(UC_HOOK_MEM_READ_UNMAPPED | UC_HOOK_MEM_WRITE_UNMAPPED |
                          UC_HOOK_MEM_FETCH_UNMAPPED | UC_HOOK_MEM_WRITE_PROT |
                          UC_HOOK_MEM_READ_PROT, hook_mem_invalid)
@@ -686,6 +750,7 @@ class ChainReplayer:
             result.ok = True
 
         mu.hook_del(h1)
+        mu.hook_del(h_sys)
         mu.hook_del(h2)
         return result
 
@@ -829,9 +894,16 @@ def test_firmware(fw, verbose=False):
                 self.SCRATCH = BUF + 0x2000; self.RELOAD_SIZE = 0xC000
                 self.CHAIN_A = N_BASE + 0x51000; self.CHAIN_B = N_BASE + 0x8B000
                 self._next_dest = 'B'
+                self.fw = fw
+            def _cur_dest(self):
+                return self.CHAIN_B if self._next_dest == 'B' else self.CHAIN_A
+            def _other_dest(self):
+                return self.CHAIN_A if self._next_dest == 'B' else self.CHAIN_B
             def _new_rop(self, base_off=0x50):
-                return Rop(self.N, self.LC, self.LK, self.CHAIN_B + base_off)
-            def _reload_dest(self): return self.CHAIN_A
+                dest = self._cur_dest()
+                return Rop(self.N, self.LC, self.LK, dest + base_off,
+                           conn_fd_loc=self.CONN_FD_LOC)
+            def _reload_dest(self): return self._other_dest()
             def kaddr(self, rva): return self.kbase + rva
 
         o = FakeOrch()
@@ -854,6 +926,67 @@ def test_firmware(fw, verbose=False):
                   f'notif={"yes" if has_notif else "no"}, '
                   f'{len(result3.syscalls)} syscalls')
             _report_warnings(result3, 'stage_done')
+            passed += 1
+
+    # Test 4: Relocate workarea stage
+    if fw in RELAPSE_OFFSETS and ko:
+        o2 = FakeOrch()
+        stage_reloc = o2.stage_relocate_workarea(0x20000)
+        # Simulate host sending the selected destination after mmap
+        # The mmap handler returns 0x900000000, so selected = 0x900004000
+        sim_recv = struct.pack('<Q', 0x900004000)
+        result4 = replayer.run_chain(wrap(stage_reloc, o2.CHAIN_B),
+                                      o2.CHAIN_B, 'relocate_workarea',
+                                      sim_recvfrom_data=sim_recv)
+
+        has_mmap = any('mmap' in s for s in result4.syscalls)
+        has_write = 'write' in result4.syscalls
+        has_recvfrom = 'recvfrom' in result4.syscalls
+        reload_fault = (result4.error and result4.steps > 30 and
+                        has_mmap and has_write)
+        if result4.error and 'max steps' not in result4.error and not reload_fault:
+            print(f'    FAIL relocate_workarea: {result4.error}')
+            print(f'         RIP=0x{result4.last_rip:x} RSP=0x{result4.last_rsp:x}')
+            print(f'         syscalls: {result4.syscalls}')
+            for w in result4.arg_warnings:
+                print(f'         WARN: {w}')
+            failed += 1
+        else:
+            status = 'PASS' if not reload_fault else 'PASS (reload pivot — expected)'
+            print(f'    {status} relocate_workarea: {result4.steps} steps, '
+                  f'mmap={"yes" if has_mmap else "NO"}, '
+                  f'write={"yes" if has_write else "NO"}, '
+                  f'recvfrom={"yes" if has_recvfrom else "NO"}')
+            _report_warnings(result4, 'relocate_workarea')
+            if not has_mmap:
+                all_warnings.append('relocate_workarea: mmap never called')
+            if not has_write:
+                all_warnings.append('relocate_workarea: write (tcp_send) never called')
+            passed += 1
+
+    # Test 5: Copy conn_fd stage
+    if fw in RELAPSE_OFFSETS and ko:
+        o3 = FakeOrch()
+        new_fd_loc = 0x900003000
+        stage_fd = o3.stage_copy_conn_fd(new_fd_loc)
+        result5 = replayer.run_chain(wrap(stage_fd, o3.CHAIN_B),
+                                      o3.CHAIN_B, 'copy_conn_fd')
+        has_memcpy = 'plt_memcpy' in result5.plt_calls
+        has_write5 = 'write' in result5.syscalls
+        reload_fault5 = (result5.error and result5.steps > 15 and
+                         has_memcpy and has_write5)
+        if result5.error and 'max steps' not in result5.error and not reload_fault5:
+            print(f'    FAIL copy_conn_fd: {result5.error}')
+            print(f'         RIP=0x{result5.last_rip:x} RSP=0x{result5.last_rsp:x}')
+            for w in result5.arg_warnings:
+                print(f'         WARN: {w}')
+            failed += 1
+        else:
+            status = 'PASS' if not reload_fault5 else 'PASS (reload pivot — expected)'
+            print(f'    {status} copy_conn_fd: {result5.steps} steps, '
+                  f'memcpy={"yes" if has_memcpy else "NO"}, '
+                  f'write={"yes" if has_write5 else "NO"}')
+            _report_warnings(result5, 'copy_conn_fd')
             passed += 1
 
     warn_count = len(all_warnings)
