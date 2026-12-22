@@ -172,8 +172,7 @@ class RelapseOrchestrator(RelapseStageMixin):
         print(f'{"="*64}\n')
 
         try:
-            if self.fw == '13.20':
-                self._relocate_workarea()
+            self._relocate_workarea()
             if diag:
                 return self._run_diag()
             return self._run_exploit()
