@@ -129,15 +129,17 @@ After that, elfldr on the console accepts a payload ELF on TCP port 9021. For ex
 
 ## Always-on daemon (Linux)
 
-`linux/ps5blu-daemon.sh` keeps an always-on Linux host listening, so the console is jailbroken every time it boots. Install it as a systemd user service on the attacker machine:
+`linux/ps5blu-daemon.sh` keeps an always-on Linux host listening, so the console is jailbroken every time it boots. Install it with a user cron entry:
 
 ```
 git clone https://github.com/Andrew-dll/ps5-blu-point ~/ps5-blu-point
-mkdir -p ~/.config/systemd/user
-cp ~/ps5-blu-point/linux/ps5blu.service ~/.config/systemd/user/
-loginctl enable-linger "$USER"
-systemctl --user daemon-reload
-systemctl --user enable --now ps5blu.service
+(crontab -l 2>/dev/null; echo "@reboot $HOME/ps5-blu-point/linux/ps5blu-daemon.sh") | crontab -
+```
+
+Start it right away without rebooting:
+
+```
+nohup ~/ps5-blu-point/linux/ps5blu-daemon.sh >/dev/null 2>&1 &
 ```
 
 What it does:
@@ -151,7 +153,7 @@ What it does:
 
 Settings can be overridden with environment variables: `PS5BLU_IFACE`, `PS5BLU_FW`, `PS5BLU_TARGET`, `PS5BLU_IP`, `PS5BLU_PAYLOAD`, `PS5BLU_RA`, `PS5BLU_COOLDOWN`, `PS5BLU_STATE`.
 
-Stop it with `systemctl --user disable --now ps5blu.service`.
+Stop it with `pkill -f ps5blu-daemon.sh` and remove the `@reboot` line with `crontab -e`.
 
 ## Speed tuning
 
@@ -177,7 +179,7 @@ All other logic, including vulnerability handling, offsets, ROP and Relapse chai
 
 | Path | What it is |
 | --- | --- |
-| `linux/` | Always-on daemon script and systemd user unit for an attacker machine that stays powered on |
+| `linux/` | Always-on daemon script, started by cron at boot, for an attacker machine that stays powered on |
 | `openwrt/luci-app-ps5blu` | OpenWrt and ImmortalWrt LuCI plugin. Jailbreaks the console automatically at boot (tested on 13.60), pushes pldmgr v0.6.6 and loads the plugins listed in its autoload file |
 | `windows/` | One-click Windows GUI and packaged executable |
 | `vuln_test.py` | Firmware-independent vulnerability checker, confirms the OOB read and the DNS overflow |
