@@ -315,6 +315,15 @@ class ChainReplayer:
                 _check_small('memcpy', 'n', a['rdx'], 0x10000)
             elif name == 'sendnotif':
                 _check_ptr('sendnotif', 'msg', a['rdi'])
+                # Verify the notification string is readable ASCII
+                try:
+                    raw = bytes(uc.mem_read(a['rdi'], 64))
+                    nul = raw.index(0)
+                    text = raw[:nul].decode('ascii')
+                    if not text.isprintable():
+                        _warn(f'sendnotif: msg at 0x{a["rdi"]:x} not printable: {raw[:16].hex()}')
+                except (UcError, ValueError):
+                    _warn(f'sendnotif: msg at 0x{a["rdi"]:x} unreadable or no NUL terminator')
 
         def hook_code(uc, address, size, user_data):
             step[0] += 1
@@ -478,6 +487,10 @@ def test_firmware(fw, verbose=False):
     # Test 1: KASLR leak chain
     from kaslr_leak import build_kaslr_leak
     chain = build_kaslr_leak(N_BASE, LC_BASE, LK_BASE, BUF + 0x50, CONN_FD, PAYLOAD_DEST)
+    KASLR_BUDGET = 1280
+    if len(chain) > KASLR_BUDGET:
+        all_warnings.append(f'kaslr_leak: chain is {len(chain)} bytes, exceeds {KASLR_BUDGET} byte budget')
+        print(f'      WARN kaslr_leak: {len(chain)} bytes exceeds {KASLR_BUDGET} byte budget')
     payload = wrap(chain, BUF)
     result = replayer.run_chain(payload, BUF, 'kaslr_leak')
     # kaslr_leak ends with a pivot to payload_dest (empty) — expected to fault there
