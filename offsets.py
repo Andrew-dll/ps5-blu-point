@@ -365,6 +365,7 @@ _LC_7_00 = {
     'call_rax':      0x00051,
     'jmp_rax':       0x00092,
     'memset_entry':  0x15D40,
+    'mov_r8_rbx_call_rax': 0x3C2AB,
 }
 
 _LC_8_00 = {
