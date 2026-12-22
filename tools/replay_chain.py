@@ -256,6 +256,24 @@ class ChainReplayer:
         AF_ROUTE = 17; SOCK_RAW = 3
         MSG_WAITALL = 0x40; FIONBIO = 0x8004667E
 
+        # Simulated fd table: tracks fds returned by socket/socketpair/accept
+        next_fd = [10]  # start at 10 to avoid confusion with stdin/out/err
+        open_fds = set()
+
+        def _alloc_fd():
+            fd = next_fd[0]
+            next_fd[0] += 1
+            open_fds.add(fd)
+            return fd
+
+        def _check_known_fd(name, arg_name, val):
+            """Check fd is one we allocated (not just range-valid)."""
+            if val > 0xFFFF:
+                _warn(f'{name}: {arg_name}=0x{val:x} not a valid fd')
+            elif open_fds and val not in open_fds and val != 42:
+                # 42 is the fake conn_fd written into memory by the test harness
+                _warn(f'{name}: {arg_name}={val} not a known open fd (open: {sorted(open_fds)})')
+
         def _validate_call(name, uc):
             a = _read_args(uc)
             if name == 'lk_socket':
@@ -264,31 +282,31 @@ class ChainReplayer:
                 if a['rsi'] != SOCK_RAW:
                     _warn(f'socket: type={a["rsi"]} expected {SOCK_RAW} (SOCK_RAW)')
             elif name == 'lk_write':
-                _check_fd('write', 'fd', a['rdi'])
+                _check_known_fd('write', 'fd', a['rdi'])
                 _check_ptr('write', 'buf', a['rsi'])
                 _check_small('write', 'len', a['rdx'], 0x10000)
             elif name == 'lk_read':
-                _check_fd('read', 'fd', a['rdi'])
+                _check_known_fd('read', 'fd', a['rdi'])
                 _check_ptr('read', 'buf', a['rsi'])
                 _check_small('read', 'len', a['rdx'], 0x100000)
             elif name == 'lk_close':
                 _check_fd('close', 'fd', a['rdi'])
             elif name == 'lk_sendmsg':
-                _check_fd('sendmsg', 'fd', a['rdi'])
+                _check_known_fd('sendmsg', 'fd', a['rdi'])
                 _check_ptr('sendmsg', 'msg', a['rsi'])
             elif name == 'lk_recvfrom':
-                _check_fd('recvfrom', 'fd', a['rdi'])
+                _check_known_fd('recvfrom', 'fd', a['rdi'])
                 _check_ptr('recvfrom', 'buf', a['rsi'])
                 _check_small('recvfrom', 'len', a['rdx'], 0x100000)
                 if a['r8'] != 0:
                     _check_ptr('recvfrom', 'from(r8)', a['r8'])
             elif name == 'lk_setsockopt':
-                _check_fd('setsockopt', 'fd', a['rdi'])
+                _check_known_fd('setsockopt', 'fd', a['rdi'])
             elif name == 'lk_connect':
-                _check_fd('connect', 'fd', a['rdi'])
+                _check_known_fd('connect', 'fd', a['rdi'])
                 _check_ptr('connect', 'addr', a['rsi'])
             elif name == 'lk_fcntl':
-                _check_fd('fcntl', 'fd', a['rdi'])
+                _check_known_fd('fcntl', 'fd', a['rdi'])
             elif name == 'lk_sysctlbyname':
                 _check_ptr('sysctlbyname', 'name', a['rdi'])
             elif name == 'plt_memcpy':
@@ -312,7 +330,37 @@ class ChainReplayer:
 
                 if name.startswith('lk_'):
                     result.syscalls.append(name[3:])
-                    uc.reg_write(UC_X86_REG_RAX, 0)
+                    # Simulate return values for fd-producing syscalls
+                    if name in ('lk_socket', 'lk_accept'):
+                        fd = _alloc_fd()
+                        uc.reg_write(UC_X86_REG_RAX, fd)
+                    elif name == 'lk_socketpair':
+                        fd1, fd2 = _alloc_fd(), _alloc_fd()
+                        # socketpair writes fds to [rcx] (4th arg = int sv[2])
+                        rcx = uc.reg_read(UC_X86_REG_RCX)
+                        try:
+                            uc.mem_write(rcx, struct.pack('<ii', fd1, fd2))
+                        except UcError:
+                            pass
+                        uc.reg_write(UC_X86_REG_RAX, 0)
+                    elif name == 'lk_pipe2':
+                        fd1, fd2 = _alloc_fd(), _alloc_fd()
+                        rdi = uc.reg_read(UC_X86_REG_RDI)
+                        try:
+                            uc.mem_write(rdi, struct.pack('<ii', fd1, fd2))
+                        except UcError:
+                            pass
+                        uc.reg_write(UC_X86_REG_RAX, 0)
+                    elif name == 'lk_close':
+                        fd_val = uc.reg_read(UC_X86_REG_RDI)
+                        open_fds.discard(fd_val)
+                        uc.reg_write(UC_X86_REG_RAX, 0)
+                    elif name in ('lk_write', 'lk_read'):
+                        # Return the requested byte count (success)
+                        nbytes = uc.reg_read(UC_X86_REG_RDX)
+                        uc.reg_write(UC_X86_REG_RAX, nbytes)
+                    else:
+                        uc.reg_write(UC_X86_REG_RAX, 0)
                 elif name == 'sendnotif':
                     rdi = uc.reg_read(UC_X86_REG_RDI)
                     result.notifications.append(rdi)
