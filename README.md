@@ -1,176 +1,139 @@
-# PS5 Blu-Point (DHCPv6 Pre-Authentication Remote Code Execution)
+# PS5 Blu-Point 简体中文版（v1.2.0）
 
-> **[简体中文说明 / 汉化版、OpenWrt 自动越狱插件、Windows 一键工具与 13.60 实机结果见 README.zh-CN.md](README.zh-CN.md)**
+> 基于 [Gl0ttis/ps5-blu-point](https://github.com/Gl0ttis/ps5-blu-point)（DHCPv6 预认证远程代码执行，PS5 4.03–13.60，14.42 起已修补）的汉化与工程化分支。
+> 本 fork：[lzq960605/ps5-blu-point](https://github.com/lzq960605/ps5-blu-point)，工作分支 **`zh-cn`**。
+> 同步的上游提交：`3583807` → `b1366cc`（Relapse 工作区迁出 libSceNet pool，全固件）→ `da76f3b`（11.40/11.60 OID 校正）→ **`11927c5`（去掉 relapse 链里所有硬编码 13.20 偏移，固件无关；硬件确认 13.20 / 13.60）**。
 
+本版 **已在 PS5 13.60 实机跑通**（ImmortalWrt 24.10.7 路由器 Netcore N60 Pro 作为攻击端）：从 DHCPv6 Solicit 到 `RELAPSE: DONE` 约 **16.5 秒**，Echo OK、kexp rv=0、elfldr 9021 起来；越狱成功后路由器自动推送 **pldmgr v0.6.6**，由它按 `autoload.txt` 自动加载插件（kstuff-ng 等）。
 
-Pre-authentication remote code execution chain for the PlayStation 5, exploiting vulnerabilities in the DHCPv6 client within `libSceNet.sprx`. Works from the local network with no user interaction beyond the PS5 initiating a network connection.
+---
 
-https://github.com/user-attachments/assets/3fa6a87e-b61e-4d9c-bab6-b09c4fc2942c
+## 一、我们相对上游做了什么（Our Changes）
 
-**Patched in PS5 system software 14.42.** The OOB read and stack overflow are both fixed. This release is for educational and archival purposes — if your PS5 is on 14.42 or later, these vulnerabilities no longer exist.
+上游只提供命令行 Python 研究脚本；本分支在不改上游漏洞利用逻辑的前提下，做了以下工程化与本地化（上游源码差异仅两处小补丁，见下）：
 
-> **System stability is not guaranteed.** The exploit hijacks a DHCPv6 timer callback inside `libSceNet`'s timer manager thread and corrupts the timer chain and session list via heap unlink. While `repair_net_state` zeroes the corrupted data structures and releases the sceNetSync(3) mutex, the hijacked thread either halts in an infinite sleep or exits via `scePthreadExit`, and the network stack internals remain in a non-standard state. PSN sign-in, "Test Internet Connection", and network-heavy operations after exploitation may behave unexpectedly or crash. A full power cycle restores normal operation.
+### 1. 新增 OpenWrt / ImmortalWrt 插件 `luci-app-ps5blu`（中文 LuCI）
+- `openwrt/luci-app-ps5blu/`：OpenWrt 包（`PKGARCH:=all`，依赖 `luci-base python3-light python3-logging`），GitHub Actions 用 **ImmortalWrt 24.10.7 mediatek/filogic SDK** 自动构建 ipk；
+- 中文管理页（服务 → PS5 Blu-Point 越狱）：开关、监听接口、PS5 固件（默认 13.60）、失败自动回退（默认关）、目标 IP `10.77.0.2`、路由器别名 `10.77.0.1`、载荷、`autoload_payload`、重试间隔、启停按钮、说明；
+- `ps5blu-daemon.sh`：**单实例锁**、启动加 `10.77.0.1/24`、**失败冷却 300 秒**、**连续 2 次失败熔断**（写 `/var/run/ps5blu.fused` 退出，不再循环追打主机）、日志 1MB 轮转、**只有日志出现 `RELAPSE: DONE` 才算成功**（上游异常时也返回 rc=0，不能只看返回码）；
+- 越狱成功 → **自动推送 pldmgr ELF 到 `10.77.0.2:9021`**（`ps5blu-push.py`：TCP 发送 + 重试 5 次；第一次通常 Connection refused，1.5 秒后第二次成功）→ 写 `/var/run/ps5blu.done` 并退出，不重复注入；
+- ipk **内置 `pldmgr_v0.6.6.elf`**（PLK Payload Manager v0.6.6，2.8MB）；daemon/init/UCI 默认 `autoload_payload=/usr/libexec/ps5blu/payloads/pldmgr_v0.6.6.elf`。
 
-## Vulnerabilities
+### 2. 自动加载（Autoload）修复与验证
+- 上游只负责越狱；我们实现了「越狱成功立即推插件管理器」，并实测 pldmgr 的自动加载卡 `0/10` 问题来自 `/data/pldmgr/autoload.txt`：
+  - 原序列第一项 `nanodns`、并含重复 `repo/elfldr@e8cce5d1` → 卡在 0；
+  - 修复为新序列（**kstuff-ng 第一、去掉 nanodns 与重复 elfldr**）：
+    ```
+    !3000
+    local/kstuff-ng
+    !5000
+    local/syslang-zh-hans
+    !3000
+    repo/shadowmountplus@e8cce5d1
+    !3000
+    repo/ps5debug-ng@e8cce5d1
+    !3000
+    repo/ps5-web-file-manager@e8cce5d1
+    !3000
+    local/ps5upload
+    !5000
+    local/onionhen
+    !5000
+    local/patch-bundle-loader-prospero
+    !3000
+    ```
+  - 同时把路由器推送的 pldmgr 从 v0.5.2 升级为 **v0.6.6**（v0.5.2 界面/自动加载异常）。改完后 v0.6.6 成功按列表自动加载插件。
+- 备注：`/data/pldmgr/autoload.txt` 属于 PS5 持久数据；仅重装路由器 ipk 不会修改它。若你的机器是旧序列，请照着上面改（或重装后趁越狱时启动 PS5 Web File Manager，用其 `/api/text/save` 写入）。
 
-Three chained bugs in `libSceNet.sprx`:
+### 3. Windows 一键破解工具（GUI，简体中文）
+- `windows/PS5_BluPoint_一键破解.py` / `一键破解.bat`：Tkinter 图形界面；
+- PyInstaller 单文件 exe 发布：`windows/dist/PS5_BluPoint_v1.2.0_win_x64.exe`（内置 `exploit.py/poc.py/rop.py/offsets.py/kaslr_leak.py/chains/external` 全部最新代码，运行时不需装上游脚本）；
+- 功能：管理员自提权、自动列网卡并预选有线、临时加 `10.77.0.1/24`（退出还原）、固件默认 13.60（失败可自动回退相邻版本）、payload `relapse`、实时中文日志；
+- 前置：管理员、`pip install scapy`、安装 [Npcap](https://npcap.com/)（Windows 发 IPv6 RA）；PS5 手动 IP `10.77.0.2 / 255.255.255.0 / 网关 10.77.0.1 / DNS 10.77.0.1`；
+- Windows 工具负责一键越狱本身；自动推送 pldmgr（autoload）目前是 OpenWrt 插件 daemon 的功能。
 
-1. **Out-of-bounds read** in IA_NA option parsing — leaks heap metadata, defeating ASLR in one exchange
-2. **Stack buffer overflow** in DNS server address processing — 9 DNS options overflow a 16-entry buffer via MOVBE indexed store, overwriting a pointer passed to `FreeChunk`
-3. **Unsafe unlink** in NetPool allocator — no fd/bk validation, giving a write-what-where primitive
+### 4. 本地化
+- 本文件 + `CHANGELOG.zh-CN.md`；Windows GUI 界面/日志中文；OpenWrt LuCI 中文；上游 `README.md` 顶部加了中文说明入口。
 
-## Supported Firmware
+### 5. 对上游源码的两处小补丁（其余与上游 `11927c5` 一致）
+1. `poc.py` `derive_N`：自动 IP 模式（4-option Solicit）泄漏出的 `N` 可能未按 `0x4000` 对齐或有低位噪声 → **向下取整到 0x4000** 后继续，仍由 `fd_off` 是否在 NetPool 范围校验（手动 IP 6-option 模式原本就是对齐的，不受影响）；
+2. `chains/relapse.py` `_recv_exact` 默认超时 **10s → 45s**（relapse 的 kread_batch 较慢，避免误超时；失败轮实测仍可能超时/重置，冷却熔断兜底）。
 
-All three vulnerabilities confirmed present via static analysis (MOVBE cluster + unlink pattern + IA_NA parsing) in every libSceNet binary from **4.03 through 13.60**.
+---
 
-| Range | Versions | Chain | Notes |
-|-------|----------|-------|-------|
-| **8.00–13.60** | 24 versions | **Full jailbreak** (DHCPv6 → KASLR → relapse → kexec) | Live-tested on 13.20. Native `pop rdx` + LK R8 JOP |
-| **7.00–7.61** | 6 versions | **Full jailbreak** (via LC R8 JOP fallback) | `mov r8,rbx;call rax` from libSceLibcInternal. Needs live test |
-| **4.03–6.50** | 12 versions | **DHCPv6 RCE + KASLR leak** | No upstream relapse OID offsets. 4.xx/5.xx use `mov rdx,rsi` fallback (no native `pop rdx`) |
-| **14.00** | 1 version | **DHCPv6 RCE** (userland PoC, hardware-confirmed) | Notification RCE live-tested on retail. Relapse patched on 14.00 — userland chain only |
-| 14.22–14.23 | — | Vulns confirmed, offsets not derived | — |
-| **14.42+** | — | **Patched** | OOB read and stack overflow both fixed |
+## 二、实机验证记录（PS5 13.60 日版；路由器 Netcore N60 Pro / ImmortalWrt 24.10.7）
 
-44 firmware versions in `offsets.py`. 42 pass automated ROP chain replay with syscall argument validation (13.40/13.42 lack SPRX dumps).
-
-No SPRX dumps available for 3.xx, 4.00, or 4.02 — KERNEL entries exist for those versions if the libraries are sourced later.
-
-## Network Setup
-
-The tools act as a rogue DHCPv6 server on your computer. The PS5 must be on the same Layer 2 network (same switch or direct Ethernet cable).
-
-### Quick Setup
-
-1. **Connect your PS5 directly to your computer** via Ethernet, or put both on the same switch/VLAN with no router between them.
-
-2. **On the PS5**, go to Settings > Network > Settings > Set Up Internet Connection. Select your connection and configure it with **Manual** IP settings:
-   - IP Address: `10.77.0.2`
-   - Subnet Mask: `255.255.255.0`
-   - Default Gateway: `10.77.0.1`
-   - Primary DNS: `10.77.0.1` (or any value)
-   - Leave MTU and Proxy as default
-
-3. **On your computer**, assign a static IP on the same subnet:
-   ```bash
-   # Linux
-   sudo ip addr add 10.77.0.1/24 dev eth0
-   sudo ip link set eth0 up
-
-   # Windows (admin PowerShell)
-   New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 10.77.0.1 -PrefixLength 24
-   ```
-
-4. **Verify connectivity**:
-   ```bash
-   ping 10.77.0.2
-   ```
-
-When the PS5 performs "Test Internet Connection" (or boots with networking enabled), it sends a DHCPv6 Solicit. The tool responds with crafted Advertise/Reply packets to trigger the vulnerabilities.
-
-## Files
-
-| File | Purpose |
-|------|---------|
-| `vuln_test.py` | Firmware-independent vulnerability tester — confirms OOB read and DNS overflow, no offsets needed |
-| `poc.py` | Proof-of-concept RCE — displays an attacker-controlled notification on the PS5 screen |
-| `exploit.py` | Full exploit chain — ASLR bypass, GOT leak, ROP, TCP pivot, KASLR leak, kernel exploit, jailbreak |
-| `offsets.py` | Firmware-specific offsets for libSceNet, libSceLibcInternal, libkernel_sys, and kernel (44 versions) |
-| `rop.py` | ROP chain builder with firmware-aware gadget selection (`set_r8`, `set_args`, `pop_rdx` fallbacks) |
-| `kaslr_leak.py` | KASLR leak payload (route socket trick) |
-| `chains/` | Relapse kernel exploit (AIO multi-wait UAF, sysctl R/W, priv esc, kexp + elfldr) |
-| `tools/verify_offsets.py` | Offline byte-pattern verification of all offsets against raw SPRX files |
-| `tools/replay_chain.py` | ROP chain replay in Unicorn with syscall argument validation and fd tracking |
-| `external/` | Third-party payloads: [kexp](https://github.com/ufm42/kexp), [elfldr](https://github.com/ps5-payload-dev/elfldr), post-escalation shellcode |
-
-## Usage
-
-All tools require root/admin for raw socket access. On Linux, use `sudo`. On Windows, run from an admin PowerShell and install [Scapy](https://scapy.readthedocs.io/) + [Npcap](https://npcap.com/) for Router Advertisement support.
-
-### Vulnerability Test (any firmware)
-
-Confirms whether the OOB read and DNS stack overflow exist. No offsets needed.
-
-```bash
-# Linux
-sudo python3 vuln_test.py --iface eth0 --target-ip 10.77.0.2
-
-# Windows (admin PowerShell)
-python vuln_test.py --ifindex 2 --target-ip 10.77.0.2
-
-# Test OOB leak only (non-destructive)
-sudo python3 vuln_test.py --iface eth0 --target-ip 10.77.0.2 --test oob
-
-# Test DNS overflow only (crashes the PS5 network stack)
-sudo python3 vuln_test.py --iface eth0 --target-ip 10.77.0.2 --test overflow
+```
+PS5 手动网络：IP 10.77.0.2 / 子网掩码 255.255.255.0 / 网关 10.77.0.1 / DNS 10.77.0.1
+路由器：opkg install luci-app-ps5blu_1.2.0-r1_all.ipk；uci set ps5blu.main.enabled=1；/etc/init.d/ps5blu restart
+PS5 重启/点“测试互联网连接” → 约 16.5 秒：
+  Solicit → OOB 泄漏 N → GOT leak → LC/LK → KASLR → ROP pivt → TCP → Echo OK → relapse(park_workers/setup_batch/kread_batch/kwrite32_oidc/jitshm/mmap_fd/call_shellcode) → kexp rv=0 status=0 → RELAPSE: DONE
+  → 路由自动推送 pldmgr_v0.6.6.elf (2,845,144 B) 到 10.77.0.2:9021 → PUSH_OK attempt=2
+  → pldmgr v0.6.6 按 autoload.txt 自动加载插件成功
 ```
 
-Then trigger **"Test Internet Connection"** on the PS5.
+- 耗时：成功轮约 16.5–33 秒（含一次 62 秒慢轮）；`Exploit time` 从首个 Solicit 起算；
+- 稳定性：上游 `b1366cc`（工作区迁出 libSceNet pool）之后，成功轮越狱后主机不再必崩（可进 pldmgr/WFM 界面）；但 13.60 仍非 100% 命中，失败轮可能卡在 relapse 的 `park_workers/setup_batch/kread_batch` 或报 `ConnectionResetError`、`Echo failed (0B)`、`timed out`，主机可能卡死/自动重启 → 长按电源 10–15 秒强制关机、等 20 秒再开即可恢复；daemon 的冷却 300s + 连续 2 次失败熔断避免循环追打；
+- 上游 `11927c5` 描述硬件确认 13.60（Dr.YenYen）；本分支同步后尚未再刷机复测 11927c5（路由器当前运行的是 11927c5 之前的 `b1366cc` 稳定实测组合），重新安装 v1.2.0 ipk 即可使用最新链路。
 
-### Proof-of-Concept RCE
+### 安全/使用提醒
+- 越狱后 `libSceNet` 定时器线程/网络栈被改写，PSN 登录、“测试互联网连接”等网络操作可能异常或崩溃；**重启主机即恢复**（越狱为内存态）。建议只在需要时手动启用，不作为日常开机常驻；
+- 手动 IP `10.77.0.2` 若网关指向路由器会被 NAT 出网 → 开机可能自动检查系统/游戏更新。可在路由器加 fw4 规则阻止其出网（只挡转发，不影响二层 DHCPv6/ROP）：
+  ```
+  /usr/share/nftables.d/chain-pre/forward/10-block-ps5-update.nft:
+  iifname "br-lan" ip saddr 10.77.0.2 counter drop comment "ps5blu: block PS5 10.77.0.2 internet"
+  ```
+  并关闭 PS5 自动更新；
+- 14.42+ 已修补，不支持；仅用于你自己的主机。
 
-Displays an attacker-controlled notification on the PS5 screen.
+---
 
-```bash
-# Linux (auto-detects firmware, or specify)
-sudo python3 poc.py --iface eth0
-sudo python3 poc.py --iface eth0 --firmware 12.70
+## 三、安装与使用
 
-# Windows (admin PowerShell)
-python poc.py --ifindex 2 --target-ip 10.77.0.2
+### A. OpenWrt 插件（推荐，自动越狱 + 推 pldmgr）
+从本仓库 [Releases](https://github.com/lzq960605/ps5-blu-point/releases) 下载 `luci-app-ps5blu_1.2.0-r1_all.ipk` 或自行编译：
+
+```sh
+# 方式 1：直接安装（ImmortalWrt 24.10 系列，需 luci-base/python3-light/python3-logging）
+opkg install luci-app-ps5blu_1.2.0-r1_all.ipk
+rm -rf /tmp/luci-*
+# LuCI → 服务 → PS5 Blu-Point 越狱：勾选“开机自动运行”可不必；测试时可直接 SSH：
+uci set ps5blu.main.enabled=1
+uci set ps5blu.main.firmware=13.60
+uci set ps5blu.main.auto_fallback=0
+uci commit ps5blu
+/etc/init.d/ps5blu restart
+# 日志：tail -f /tmp/ps5blu.log
+
+# 方式 2：SDK 编译
+# 把 openwrt/luci-app-ps5blu 放进 SDK 的 package/，make package/luci-app-ps5blu/compile V=s
+# 或 GitHub Actions（.github/workflows/build-ipk.yml，push main/zh-cn 自动构建并上传 artifact）
 ```
 
-Then trigger **"Test Internet Connection"** on the PS5.
+每次越狱成功后 daemon 写 `/var/run/ps5blu.done` 并退出；要再跑一次：`rm -f /var/run/ps5blu.done /var/run/ps5blu.fused /tmp/ps5blu.log; uci set ps5blu.main.enabled=1; uci commit; /etc/init.d/ps5blu restart`。
 
-### Full Exploit
+### B. Windows 一键工具
+下载 Release 里的 `PS5_BluPoint_v1.2.0_win_x64.exe`，右键**以管理员身份运行**；`pip install scapy` + Npcap。PS5 改手动 IP `10.77.0.2` 后点「开始一键破解」，再在 PS5 点“测试互联网连接”或重启。也可直接源码运行 `windows\一键破解.bat`（需 Python 3.8+、scapy、Npcap）。
 
-Runs the complete chain: ASLR bypass, code execution, KASLR leak, kernel privilege escalation, jailbreak payload delivery.
+### C. 上游原始命令行（Linux / Windows 源码）
+仍可按上游 README 使用 `exploit.py --iface eth0 --target-ip 10.77.0.2 --firmware 13.60 --payload relapse`；本分支文件与上游 `11927c5` 同步。
 
-```bash
-# Linux (auto-detects firmware)
-sudo python3 exploit.py --iface eth0 --target-ip 10.77.0.2 --payload relapse
+---
 
-# Specify firmware explicitly
-sudo python3 exploit.py --iface eth0 --target-ip 10.77.0.2 --firmware 9.00
+## 四、目录结构
 
-# Dry run (stop after GOT leak, print library bases)
-sudo python3 exploit.py --iface eth0 --target-ip 10.77.0.2 --dry-run
+```
+├── exploit.py / poc.py / rop.py / offsets.py / kaslr_leak.py   上游利用链 + zh 补丁
+├── chains/                       relapse 内核链（上游 11927c5：固件无关偏移）
+├── external/                     kexp / elfldr 等第三方 payload
+├── tools/                        replay_chain.py / verify*.py + ps5blu-cfg（调试用的 PS5 文件代理）
+├── openwrt/luci-app-ps5blu/      OpenWrt 插件源码 + payload（含 pldmgr_v0.6.6.elf）
+├── windows/                      Windows 一键工具源码 + dist exe
+├── .github/workflows/build-ipk.yml   GitHub Actions：ImmortalWrt SDK 构建 ipk
+├── README.zh-CN.md / CHANGELOG.zh-CN.md
 ```
 
-Then trigger **"Test Internet Connection"** on the PS5. The exploit takes ~16 seconds from first Solicit to completion.
-
-### Finding Your Interface (Windows)
-
-```powershell
-Get-NetAdapter | Format-Table Name, InterfaceIndex, Status, LinkSpeed
-```
-
-Use the `InterfaceIndex` value with `--ifindex`.
-
-## Requirements
-
-- Python 3.8+
-- Linux: root/sudo for raw sockets
-- Windows: admin PowerShell, [Scapy](https://scapy.readthedocs.io/) (`pip install scapy`), [Npcap](https://npcap.com/)
-- PS5 and host on the same L2 network segment
-
-## How It Works
-
-1. **Router Advertisement** — PS5 initiates DHCPv6
-2. **Exchange 1** — Oversized Advertise leaks heap pointers (ASLR bypass)
-3. **Exchange 2** — DNS overflow + fake chunk unlink + timer chain, GOT leak reveals `libSceLibcInternal` and `libkernel` bases
-4. **Exchange 2b** — Buffer overwrite arms a delayed timer with `LC_PIVOT`, stack pivot into ROP chain
-5. **TCP Pivot** — ROP opens a TCP listener, accepts a connection, reads the next-stage payload
-6. **KASLR Leak** — Route socket trick leaks a kernel return address
-7. **Relapse** — AIO multi-wait mode-0 UAF, sysctl OID corruption, kernel read/write, privilege escalation, kexp + elfldr launch
-
-## Credits
-
-- Kernel exploit technique (relapse/AIO UAF) and [wobkot](https://github.com/ufm42/wobkot) by ufm42
-- [kexp](https://github.com/ufm42/kexp) kernel exploit payload by ufm42
-- [elfldr](https://github.com/ps5-payload-dev/elfldr) ELF loader by ps5-payload-dev
-- [Dr.Yenyen](https://github.com/DrYenyen) for domain knowledge and testing
-
-## License
-
-This project is released for educational and research purposes. Use responsibly.
+## 五、Credits / License
+- 上游漏洞利用与 relapse/kexp/wobkot/elfldr：Gl0ttis、ufm42、ps5-payload-dev、Dr.Yenyen、mja00、Movinggun、GurPeet、cml 等（见上游 README/commits）；
+- Payload Manager v0.6.6 by PLK（`itsPLK/ps5-payloads-mirror` 分发）；
+- 本汉化/OpenWrt/Windows 适配：lzq960605。上游声明为教育/研究用途，仅供自己的主机测试。
