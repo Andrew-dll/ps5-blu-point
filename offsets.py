@@ -48,6 +48,44 @@ _SCENET_13_20 = {
     'get_sysctl':     0x2D430,
 }
 
+_SCENET_5_00 = {
+    'buf_recv':       0x45170,
+    'buf_hdr':        0x45148,
+    'data_start':     0x45160,
+    'timer_mgr':      0x61228,
+    'session_head':   0x61218,
+    'dispatcher':     0x18EE0,
+    'sendnotif':      0x16D80,
+    'build_request':  0x20CA0,
+    'pool_start':     0x400A8,
+    'pool_end':       0x600A4,
+    'n_align':        0x4000,
+    'n_range':        (0x800000000, 0x840000000),
+
+    'got_memset':     0x3C6E0,
+    'got_close':      0x3C6E8,
+
+    'plt_memcpy':     0x2EF80,
+    'plt_socketex':   0x2EFE0,
+    'plt_bind':       0x2EFF0,
+    'plt_listen':     0x2F000,
+    'plt_accept':     0x2F010,
+    'plt_ioctl':      0x2F0C0,
+    'plt_read':       0x2F140,
+    'plt_usleep':     0x2F200,
+    'plt_pthread_create': 0x2F1B0,
+    'plt_pthread_join':   0x2F1F0,
+    'plt_pthread_mutex_unlock': 0x2F280,
+
+    'signal_eventloop': 0x1D260,
+    'thread_exit':    0x1B30,
+    'sync_signal':    0x1D80,
+    'sync_obj_ptr':   0x3C018,
+
+    'set_sysctl':     0x2A9E0,
+    'get_sysctl':     0x2B330,
+}
+
 _SCENET_6_00 = {
     'buf_recv':       0x49170,
     'buf_hdr':        0x49148,
@@ -315,6 +353,10 @@ _SCENET_12_70 = {
 }
 
 SCENET = {
+    '5.00':  _SCENET_5_00,
+    '5.02':  _SCENET_5_00,
+    '5.10':  _SCENET_5_00,
+    '5.50':  _SCENET_5_00,
     '6.00':  _SCENET_6_00,
     '6.02':  _SCENET_6_00,
     '6.50':  _SCENET_6_00,
@@ -390,6 +432,24 @@ _LC_12_70 = {
     'call_rax':      0x00051,
     'jmp_rax':       0x00092,
     'memset_entry':  0x15BF0,
+}
+
+_LC_5_00 = {
+    'pop_rdi':       0x40146,
+    'pop_rsi':       0x45520,
+    'pop_rax':       0x437C4,
+    'pop_rcx':       0x43558,
+    'pivot':         0x40142,
+    'store':         0x18E67,
+    'load_rdi':      0x5BB4B,
+    'ret':           0x40147,
+    'pop_rbx_r14':   0xCFBEC,
+    'add_rax_rdi':   0xD1BFB,
+    'call_rax':      0x00051,
+    'jmp_rax':       0x00092,
+    'memset_entry':  0x15D40,
+    'mov_r8_rbx_call_rax': 0x3BC7B,
+    'mov_rdx_rsi':   0xCE3E8,
 }
 
 _LC_6_00 = {
@@ -494,6 +554,10 @@ _LC_12_60 = dict(_LC_12_70)
 _LC_12_60['pop_rdx'] = 0x58683
 
 LC_GADGETS = {
+    '5.00':  _LC_5_00,
+    '5.02':  _LC_5_00,
+    '5.10':  _LC_5_00,
+    '5.50':  _LC_5_00,
     '6.00':  _LC_6_00,
     '6.02':  _LC_6_00,
     '6.50':  _LC_6_00,
@@ -610,6 +674,22 @@ _LK_11_00.update({
     'clean_syscall':     0x003D7,
 })
 
+_LK_5_00 = dict(_LK_13_20)
+_LK_5_00.update({
+    'kernel_dlsym':      0x363F0,
+    'sysctlbyname':      0x121F0,
+    'pop_rbx_r14':       0x2BC29,
+    'clean_syscall':     0x003D7,
+})
+del _LK_5_00['mov_r8_rbx_call_r14']
+del _LK_5_00['aio_submit_read']
+del _LK_5_00['aio_submit_rm']
+del _LK_5_00['aio_wait_single']
+
+_LK_5_50 = dict(_LK_5_00)
+_LK_5_50['kernel_dlsym'] = 0x364C0
+_LK_5_50['pop_rbx_r14'] = 0x2BCF9
+
 _LK_6_00 = dict(_LK_13_20)
 _LK_6_00.update({
     'aio_wait_single':   0x168D0,
@@ -678,6 +758,10 @@ _LK_10_00.update({
 })
 
 LK_WRAPPERS = {
+    '5.00':  _LK_5_00,
+    '5.02':  _LK_5_00,
+    '5.10':  _LK_5_00,
+    '5.50':  _LK_5_50,
     '6.00':  _LK_6_00,
     '6.02':  _LK_6_00,
     '6.50':  _LK_6_50,
@@ -731,6 +815,7 @@ KERNEL = {
     '4.50':  {'rtmsg2_ret': 0xa48ed7, 'cpus': 0x260fd50, 'ntpadj': 0x190f758, 'allproc': 0x33edcb8},
     '4.51':  {'rtmsg2_ret': 0xa49307, 'cpus': 0x260fd50, 'ntpadj': 0x190f758, 'allproc': 0x33edcb8},
     '5.00':  {'rtmsg2_ret': 0xa7884f, 'cpus': 0x273c6e0, 'ntpadj': 0x1a3efb8, 'allproc': 0x355dd00},
+    '5.02':  {'rtmsg2_ret': 0xa7884f, 'cpus': 0x273c6e0, 'ntpadj': 0x1a3efb8, 'allproc': 0x355dd00},
     '5.10':  {'rtmsg2_ret': 0xa78a9f, 'cpus': 0x273c6e0, 'ntpadj': 0x1a3efb8, 'allproc': 0x355dd00},
     '5.50':  {'rtmsg2_ret': 0xa7988f, 'cpus': 0x273c820, 'ntpadj': 0x1a3efb8, 'allproc': 0x355dd00},
     '6.00':  {'rtmsg2_ret': 0xa9e7a0, 'cpus': 0x277e4c0, 'ntpadj': 0x1a7f478, 'allproc': 0x34c9d20},
