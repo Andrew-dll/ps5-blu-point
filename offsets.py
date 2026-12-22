@@ -497,7 +497,7 @@ _LC_4_03 = {
     'add_rax_rdi':   0xD376B,
     'call_rax':      0x00051,
     'jmp_rax':       0x00092,
-    'memset_entry':  0x15B10,
+    'memset_entry':  0x148F0,
     'mov_r8_rbx_call_rax': 0x3EF0B,
     'mov_rdx_rsi':   0xCFEE8,
 }
@@ -515,7 +515,7 @@ _LC_5_00 = {
     'add_rax_rdi':   0xD1BFB,
     'call_rax':      0x00051,
     'jmp_rax':       0x00092,
-    'memset_entry':  0x15D40,
+    'memset_entry':  0x14D70,
     'mov_r8_rbx_call_rax': 0x3BC7B,
     'mov_rdx_rsi':   0xCE3E8,
 }
@@ -533,7 +533,7 @@ _LC_6_00 = {
     'pop_rbx_r14':   0xCDE18,
     'call_rax':      0x00051,
     'jmp_rax':       0x00092,
-    'memset_entry':  0x15CE0,
+    'memset_entry':  0x14CC0,
     'mov_r8_rbx_call_rax': 0x3AB5B,
 }
 
@@ -567,7 +567,7 @@ _LC_8_00 = {
     'pop_rbx_r14':   0xCE828,
     'call_rax':      0x00051,
     'jmp_rax':       0x00092,
-    'memset_entry':  0x15D50,
+    'memset_entry':  0x14CE0,
 }
 
 _LC_9_00 = {
@@ -583,7 +583,7 @@ _LC_9_00 = {
     'pop_rbx_r14':   0xCCEAB,
     'call_rax':      0x00051,
     'jmp_rax':       0x00092,
-    'memset_entry':  0x15D60,
+    'memset_entry':  0x14B90,
 }
 
 _LC_10_00 = {
@@ -599,7 +599,7 @@ _LC_10_00 = {
     'pop_rbx_r14':   0xCC18B,
     'call_rax':      0x00051,
     'jmp_rax':       0x00092,
-    'memset_entry':  0x15D54,
+    'memset_entry':  0x15170,
 }
 
 _LC_11_00 = {
@@ -615,7 +615,7 @@ _LC_11_00 = {
     'pop_rbx_r14':   0xCDEC9,
     'call_rax':      0x00051,
     'jmp_rax':       0x00092,
-    'memset_entry':  0x15C10,
+    'memset_entry':  0x14E80,
 }
 
 _LC_12_60 = dict(_LC_12_70)
@@ -715,7 +715,7 @@ _LK_12_00.update({
     'aio_wait_single':   0x17420,
     'aio_submit_rm':     0x17610,
     'aio_wait_jop':      0x17458,
-    'kernel_dlsym':      0x36400,
+    'kernel_dlsym':      0x36500,
     'pop_rbx_r14':       0x2F01F,
     'mov_r8_rbx_call_r14': 0x2BAFE,
     'clean_syscall':     0x003D7,
@@ -738,7 +738,7 @@ _LK_11_00.update({
     'aio_submit_read':   0x175C0,
     'aio_wait_single':   0x17420,
     'aio_submit_rm':     0x17600,
-    'kernel_dlsym':      0x36530,
+    'kernel_dlsym':      0x35E20,
     'sysctlbyname':      0x12240,
     'pop_rbx_r14':       0x2EA0F,
     'mov_r8_rbx_call_r14': 0x2B4FE,
@@ -747,7 +747,7 @@ _LK_11_00.update({
 
 _LK_4_03 = dict(_LK_13_20)
 _LK_4_03.update({
-    'kernel_dlsym':      0x36320,
+    'kernel_dlsym':      0x32400,
     'sysctlbyname':      0x12260,
     'pop_rbx_r14':       0x2B40D,
     'clean_syscall':     0x003D7,
@@ -759,7 +759,7 @@ del _LK_4_03['aio_wait_single']
 
 _LK_5_00 = dict(_LK_13_20)
 _LK_5_00.update({
-    'kernel_dlsym':      0x363F0,
+    'kernel_dlsym':      0x32D90,
     'sysctlbyname':      0x121F0,
     'pop_rbx_r14':       0x2BC29,
     'clean_syscall':     0x003D7,
@@ -770,13 +770,13 @@ del _LK_5_00['aio_submit_rm']
 del _LK_5_00['aio_wait_single']
 
 _LK_5_50 = dict(_LK_5_00)
-_LK_5_50['kernel_dlsym'] = 0x364C0
+_LK_5_50['kernel_dlsym'] = 0x32E60
 _LK_5_50['pop_rbx_r14'] = 0x2BCF9
 
 _LK_6_00 = dict(_LK_13_20)
 _LK_6_00.update({
     'aio_wait_single':   0x168D0,
-    'kernel_dlsym':      0x35AC0,
+    'kernel_dlsym':      0x33CF0,
     'sysctlbyname':      0x12190,
     'pop_rbx_r14':       0x2C7EB,
     'clean_syscall':     0x003D7,
@@ -786,7 +786,7 @@ del _LK_6_00['aio_submit_read']
 del _LK_6_00['aio_submit_rm']
 
 _LK_6_50 = dict(_LK_6_00)
-_LK_6_50['kernel_dlsym'] = 0x35B30
+_LK_6_50['kernel_dlsym'] = 0x33D60
 _LK_6_50['pop_rbx_r14'] = 0x2C85B
 
 _LK_7_00 = dict(_LK_13_20)
@@ -794,7 +794,7 @@ _LK_7_00.update({
     'aio_submit_read':   0x17410,
     'aio_wait_single':   0x17270,
     'aio_submit_rm':     0x17470,
-    'kernel_dlsym':      0x36540,
+    'kernel_dlsym':      0x34B40,
     'sysctlbyname':      0x121D0,
     'pop_rbx_r14':       0x2D609,
     'clean_syscall':     0x003D7,
@@ -802,14 +802,14 @@ _LK_7_00.update({
 del _LK_7_00['mov_r8_rbx_call_r14']
 
 _LK_7_20 = dict(_LK_7_00)
-_LK_7_20['kernel_dlsym'] = 0x36580
+_LK_7_20['kernel_dlsym'] = 0x34B60
 
 _LK_8_00 = dict(_LK_13_20)
 _LK_8_00.update({
     'aio_submit_read':   0x17530,
     'aio_wait_single':   0x17390,
     'aio_submit_rm':     0x17560,
-    'kernel_dlsym':      0x36520,
+    'kernel_dlsym':      0x34FD0,
     'sysctlbyname':      0x12220,
     'pop_rbx_r14':       0x2DAD8,
     'mov_r8_rbx_call_r14': 0x2A66E,
@@ -821,7 +821,7 @@ _LK_9_00.update({
     'aio_submit_read':   0x175E0,
     'aio_wait_single':   0x17420,
     'aio_submit_rm':     0x17610,
-    'kernel_dlsym':      0x364F0,
+    'kernel_dlsym':      0x35DD0,
     'sysctlbyname':      0x122B0,
     'pop_rbx_r14':       0x2E918,
     'mov_r8_rbx_call_r14': 0x2B4AE,
@@ -833,7 +833,7 @@ _LK_10_00.update({
     'aio_submit_read':   0x175D0,
     'aio_wait_single':   0x17410,
     'aio_submit_rm':     0x17600,
-    'kernel_dlsym':      0x36570,
+    'kernel_dlsym':      0x356B0,
     'sysctlbyname':      0x12260,
     'pop_rbx_r14':       0x2E2DF,
     'mov_r8_rbx_call_r14': 0x2ADEE,
