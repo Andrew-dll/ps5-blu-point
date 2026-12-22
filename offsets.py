@@ -78,6 +78,8 @@ _SCENET_9_00 = {
     'plt_pthread_mutex_unlock': 0x31740,
 
     'signal_eventloop': 0x20440,
+    'thread_exit':    0x1B70,
+    'sync_signal':    0x1D90,
     'sync_obj_ptr':   0x40018,
 
     'set_sysctl':     0x2CEE0,
@@ -114,8 +116,8 @@ _SCENET_10_00 = {
     'plt_pthread_mutex_unlock': 0x31A40,
 
     'signal_eventloop': 0x20680,
-    'thread_exit':    0x1BA0,
-    'sync_signal':    0x1DD0,
+    'thread_exit':    0x1B90,
+    'sync_signal':    0x1DC0,
     'sync_obj_ptr':   0x40018,
 
     'set_sysctl':     0x2D0E0,
