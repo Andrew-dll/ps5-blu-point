@@ -188,6 +188,7 @@ class Rop:
     def pop_rdi(self, v): self.qw(self._lc(LC_POP_RDI)); self.qw(v)
     def pop_rsi(self, v): self.qw(self._lc(LC_POP_RSI)); self.qw(v)
     def pop_rdx(self, v):
+        """Set RDX. On 5.xx this clobbers RSI — use set_args() instead."""
         if LC_POP_RDX is not None:
             self.qw(self._lc(LC_POP_RDX)); self.qw(v)
         elif LC_MOV_RDX_RSI is not None:
@@ -195,6 +196,19 @@ class Rop:
             self.qw(self._lc(LC_MOV_RDX_RSI))
         else:
             raise RuntimeError('No RDX-loading gadget for this firmware')
+
+    def set_args(self, a1, a2, a3, a4=None):
+        """Set RDI/RSI/RDX (and optionally RCX) with correct ordering.
+        On 5.xx, sets RDX before RSI to avoid clobbering."""
+        self.pop_rdi(a1)
+        if LC_POP_RDX is None:
+            self.pop_rdx(a3)
+            self.pop_rsi(a2)
+        else:
+            self.pop_rsi(a2)
+            self.pop_rdx(a3)
+        if a4 is not None:
+            self.pop_rcx(a4)
     def pop_rcx(self, v): self.qw(self._lc(LC_POP_RCX)); self.qw(v)
     def pop_rax(self, v): self.qw(self._lc(LC_POP_RAX)); self.qw(v)
     def store(self): self.qw(self._lc(LC_STORE))

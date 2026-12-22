@@ -75,6 +75,7 @@ class ReplayResult:
         self.syscalls = []
         self.plt_calls = []
         self.notifications = []
+        self.arg_warnings = []
 
 
 class ChainReplayer:
@@ -225,6 +226,78 @@ class ChainReplayer:
                 except UcError:
                     pass
 
+        def _read_args(uc):
+            return {
+                'rdi': uc.reg_read(UC_X86_REG_RDI),
+                'rsi': uc.reg_read(UC_X86_REG_RSI),
+                'rdx': uc.reg_read(UC_X86_REG_RDX),
+                'rcx': uc.reg_read(UC_X86_REG_RCX),
+                'r8':  uc.reg_read(UC_X86_REG_R8),
+                'r9':  uc.reg_read(UC_X86_REG_R9),
+            }
+
+        def _warn(msg):
+            result.arg_warnings.append(msg)
+
+        def _check_ptr(name, arg_name, val):
+            if val == 0:
+                return  # NULL is often valid
+            if val > 0xFFFF000000000000 or (0x1000 < val < N_BASE):
+                _warn(f'{name}: {arg_name}=0x{val:x} looks like garbage')
+
+        def _check_fd(name, arg_name, val):
+            if val > 0xFFFF:
+                _warn(f'{name}: {arg_name}=0x{val:x} not a valid fd')
+
+        def _check_small(name, arg_name, val, max_val):
+            if val > max_val:
+                _warn(f'{name}: {arg_name}=0x{val:x} exceeds {max_val}')
+
+        AF_ROUTE = 17; SOCK_RAW = 3
+        MSG_WAITALL = 0x40; FIONBIO = 0x8004667E
+
+        def _validate_call(name, uc):
+            a = _read_args(uc)
+            if name == 'lk_socket':
+                if a['rdi'] != AF_ROUTE:
+                    _warn(f'socket: domain={a["rdi"]} expected {AF_ROUTE} (AF_ROUTE)')
+                if a['rsi'] != SOCK_RAW:
+                    _warn(f'socket: type={a["rsi"]} expected {SOCK_RAW} (SOCK_RAW)')
+            elif name == 'lk_write':
+                _check_fd('write', 'fd', a['rdi'])
+                _check_ptr('write', 'buf', a['rsi'])
+                _check_small('write', 'len', a['rdx'], 0x10000)
+            elif name == 'lk_read':
+                _check_fd('read', 'fd', a['rdi'])
+                _check_ptr('read', 'buf', a['rsi'])
+                _check_small('read', 'len', a['rdx'], 0x100000)
+            elif name == 'lk_close':
+                _check_fd('close', 'fd', a['rdi'])
+            elif name == 'lk_sendmsg':
+                _check_fd('sendmsg', 'fd', a['rdi'])
+                _check_ptr('sendmsg', 'msg', a['rsi'])
+            elif name == 'lk_recvfrom':
+                _check_fd('recvfrom', 'fd', a['rdi'])
+                _check_ptr('recvfrom', 'buf', a['rsi'])
+                _check_small('recvfrom', 'len', a['rdx'], 0x100000)
+                if a['r8'] != 0:
+                    _check_ptr('recvfrom', 'from(r8)', a['r8'])
+            elif name == 'lk_setsockopt':
+                _check_fd('setsockopt', 'fd', a['rdi'])
+            elif name == 'lk_connect':
+                _check_fd('connect', 'fd', a['rdi'])
+                _check_ptr('connect', 'addr', a['rsi'])
+            elif name == 'lk_fcntl':
+                _check_fd('fcntl', 'fd', a['rdi'])
+            elif name == 'lk_sysctlbyname':
+                _check_ptr('sysctlbyname', 'name', a['rdi'])
+            elif name == 'plt_memcpy':
+                _check_ptr('memcpy', 'dst', a['rdi'])
+                _check_ptr('memcpy', 'src', a['rsi'])
+                _check_small('memcpy', 'n', a['rdx'], 0x10000)
+            elif name == 'sendnotif':
+                _check_ptr('sendnotif', 'msg', a['rdi'])
+
         def hook_code(uc, address, size, user_data):
             step[0] += 1
             if step[0] > self._max_steps:
@@ -235,6 +308,8 @@ class ChainReplayer:
 
             if address in known_funcs:
                 name = known_funcs[address]
+                _validate_call(name, uc)
+
                 if name.startswith('lk_'):
                     result.syscalls.append(name[3:])
                     uc.reg_write(UC_X86_REG_RAX, 0)
@@ -344,6 +419,13 @@ def test_firmware(fw, verbose=False):
     PAYLOAD_DEST = BUF + 0x40000
     passed = 0
     failed = 0
+    all_warnings = []
+
+    def _report_warnings(result, chain_name):
+        if result.arg_warnings:
+            for w in result.arg_warnings:
+                print(f'      WARN {chain_name}: {w}')
+            all_warnings.extend(result.arg_warnings)
 
     # Test 1: KASLR leak chain
     from kaslr_leak import build_kaslr_leak
@@ -362,6 +444,7 @@ def test_firmware(fw, verbose=False):
         status = 'PASS' if not pivot_fault else 'PASS (pivot to empty payload — expected)'
         print(f'    {status} kaslr_leak: {result.steps} steps, {sc_count} syscalls, '
               f'{len(result.notifications)} notifs')
+        _report_warnings(result, 'kaslr_leak')
         passed += 1
 
     # Test 2: Relapse bootstrap chain
@@ -379,6 +462,7 @@ def test_firmware(fw, verbose=False):
         else:
             print(f'    PASS relapse_bootstrap: {result2.steps} steps, '
                   f'{len(result2.syscalls)} syscalls, {len(result2.notifications)} notifs')
+            _report_warnings(result2, 'relapse_bootstrap')
             passed += 1
     else:
         print(f'    SKIP relapse_bootstrap (no relapse/kernel offsets)')
@@ -423,11 +507,15 @@ def test_firmware(fw, verbose=False):
             print(f'    {status} stage_done: {result3.steps} steps, '
                   f'notif={"yes" if has_notif else "no"}, '
                   f'{len(result3.syscalls)} syscalls')
+            _report_warnings(result3, 'stage_done')
             passed += 1
 
-    status = 'PASS' if failed == 0 else 'FAIL'
-    print(f'  {fw}: {status} ({passed} passed, {failed} failed)')
-    return failed == 0
+    warn_count = len(all_warnings)
+    status = 'PASS' if failed == 0 and warn_count == 0 else \
+             'WARN' if failed == 0 else 'FAIL'
+    extra = f', {warn_count} warnings' if warn_count else ''
+    print(f'  {fw}: {status} ({passed} passed, {failed} failed{extra})')
+    return failed == 0 and warn_count == 0
 
 
 def main():
